@@ -83,6 +83,11 @@ fetch('http://localhost:8000/auth/me', { credentials: 'include' })
 - [CampusRelayServer](https://github.com/CampusRelay/CampusRelayServer) — 后端 API
 - [CampusRelayClient](https://github.com/CampusRelay/CampusRelayClient) — 教室客户端（规划中）
 
+## 参与贡献
+
+CampusRelay 正在招募早期贡献者，前端、后端、设计、测试与文档都欢迎。方向与申请方式见
+[招贤纳士](https://github.com/CampusRelay/.github/blob/main/JOIN_US.md)。
+
 ## 许可
 
 [GPL-3.0](LICENSE)
