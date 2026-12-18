@@ -1,0 +1,47 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import AdminLayout from '../components/AdminLayout.vue'
+import { ensureSession, useAuth } from '../stores/auth'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true, title: '登录' } },
+    { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue'), meta: { public: true, title: '教师注册' } },
+    {
+      path: '/', component: AdminLayout, redirect: '/dashboard',
+      children: [
+        { path: 'dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '总览' } },
+        { path: 'school-manage', name: 'school-manage', component: () => import('../views/SchoolManage.vue'), meta: { title: '学校管理', platformOnly: true } },
+        { path: 'school-access', name: 'school-access', component: () => import('../views/SchoolAccess.vue'), meta: { title: '教师注册码', platformOnly: true } },
+        { path: 'review-center', name: 'review-center', component: () => import('../views/ReviewCenter.vue'), meta: { title: '审核中心', platformOnly: true } },
+        { path: 'user-manage', name: 'user-manage', component: () => import('../views/UserManage.vue'), meta: { title: '账号管理', platformOnly: true } },
+        { path: 'class-manage', name: 'class-manage', component: () => import('../views/ClassroomManage.vue'), meta: { title: '班级管理' } },
+        { path: 'device-manage', name: 'device-manage', component: () => import('../views/DeviceManage.vue'), meta: { title: '设备管理' } },
+        { path: 'message-center', name: 'message-center', component: () => import('../views/MessageCenter.vue'), meta: { title: '消息中心' } },
+        { path: 'member-manage', name: 'member-manage', component: () => import('../views/MemberManage.vue'), meta: { title: '成员管理' } },
+        { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { title: '系统设置' } },
+      ],
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/dashboard' },
+  ],
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuth()
+  if (to.meta.public) {
+    if (to.name === 'login' && auth.isAuthenticated.value) return { name: 'dashboard' }
+    return true
+  }
+  await ensureSession()
+  if (!auth.isAuthenticated.value) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.platformOnly && !auth.isPlatformAdmin.value) return { name: 'dashboard' }
+  return true
+})
+
+router.afterEach((to) => {
+  document.title = `${String(to.meta.title || '管理控制台')} · CampusRelay`
+})
+
+export default router

@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuth } from '../stores/auth'
+import { listClassrooms, listClassroomMessages, sendClassroomMessage } from '../api/campusrelay'
+import type { Classroom, ClassroomMessage } from '../api/campusrelay'
+import { notify } from '../composables/useToast'
+
+const router = useRouter()
+const auth = useAuth()
+const activeSchool = computed(() => auth.activeSchool.value)
+const canSend = computed(() => auth.canTeach.value)
+const classrooms = ref<Classroom[]>([])
+const selectedId = ref<number | ''>('')
+const messages = ref<ClassroomMessage[]>([])
+const loadingClasses = ref(false)
+const loadingMessages = ref(false)
+const loadError = ref('')
+const title = ref('')
+const content = ref('')
+const messageType = ref('text')
+const sending = ref(false)
+const formError = ref('')
+
+const selectedClassroom = computed(() => classrooms.value.find((item) => item.id === selectedId.value) || null)
+const deliveryTotal = (message: ClassroomMessage) => Object.values(message.deliveries || {}).reduce((sum, count) => sum + count, 0)
+const deliveryLabels: Record<string, string> = { pending: '待送达', delivered: '已送达', acknowledged: '已确认', failed: '失败' }
+const messageTypeLabels: Record<string, string> = { text: '文本通知', notice: '公告', reminder: '提醒' }
+function fmt(value: string) { return new Date(value).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) }
+
+async function loadClasses() {
+  if (!activeSchool.value || !canSend.value) { classrooms.value = []; selectedId.value = ''; messages.value = []; return }
+  loadingClasses.value = true; loadError.value = ''
+  try {
+    const data = await listClassrooms()
+    classrooms.value = data.classrooms
+    if (!data.classrooms.some((item) => item.id === selectedId.value)) selectedId.value = data.classrooms[0]?.id || ''
+    if (!selectedId.value) messages.value = []
+  } catch (error) { loadError.value = error instanceof Error ? error.message : '加载班级失败' }
+  finally { loadingClasses.value = false }
+}
+async function loadMessages() {
+  if (!selectedId.value) { messages.value = []; return }
+  loadingMessages.value = true; loadError.value = ''
+  try { messages.value = (await listClassroomMessages(Number(selectedId.value))).messages }
+  catch (error) { loadError.value = error instanceof Error ? error.message : '加载消息失败'; messages.value = [] }
+  finally { loadingMessages.value = false }
+}
+watch(() => activeSchool.value?.school_id, loadClasses, { immediate: true })
+watch(selectedId, loadMessages)
+
+async function send() {
+  if (sending.value || !selectedId.value) return
+  formError.value = ''
+  const body = content.value.trim()
+  if (!body) { formError.value = '请填写消息内容。'; return }
+  sending.value = true
+  try {
+    const data = await sendClassroomMessage(Number(selectedId.value), { title: title.value.trim() || null, content: body, message_type: messageType.value })
+    if (data.delivery_count > 0) notify(`消息已入队，将投递到 ${data.delivery_count} 台设备`)
+    else notify('消息已保存，但当前班级没有已绑定的可用设备', 'info')
+    title.value = ''; content.value = ''; messageType.value = 'text'; await loadMessages()
+  } catch (error) { formError.value = error instanceof Error ? error.message : '发送消息失败' }
+  finally { sending.value = false }
+}
+</script>
+
+<template>
+  <div class="management-page">
+    <section class="page-heading">
+      <div><div class="eyebrow">MESSAGE CENTER</div><h1>消息中心</h1><p>向班级绑定的教室设备发送通知，并查看每次消息的投递情况。</p></div>
+    </section>
+    <div v-if="!activeSchool" class="context-notice"><div><strong>还没有进入学校</strong><p>请在页面顶部的「学校工作台」下拉框选择一所学校。</p></div></div>
+    <div v-else-if="!canSend" class="context-notice"><div><strong>当前身份不能发送班级消息</strong><p>消息中心面向教师、学校管理员与平台管理员开放。</p></div></div>
+    <template v-else>
+      <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="loadClasses">重试</button></div>
+      <div v-if="!loadingClasses && !classrooms.length" class="context-notice"><div><strong>还没有可发送消息的班级</strong><p>先创建或申请一个班级，再回来发布消息。</p></div><button class="ui-btn ui-btn-primary" type="button" @click="router.push('/class-manage')">前往班级管理</button></div>
+      <template v-else>
+        <div class="message-toolbar">
+          <div><span class="toolbar-label">发送到班级</span><select v-model="selectedId" class="ui-select class-select" :disabled="loadingClasses"><option v-for="item in classrooms" :key="item.id" :value="item.id">{{ item.name }}</option></select></div>
+          <span v-if="selectedClassroom" class="cell-note">班级代码 {{ selectedClassroom.code.slice(0, 16) }}…</span>
+        </div>
+        <section class="content-card management-card compose-card">
+          <div class="card-heading"><div><h3>发布新消息</h3><p>提交后消息进入队列，并会通知当前在线的已绑定设备。</p></div></div>
+          <div v-if="formError" class="ui-alert error">{{ formError }}</div>
+          <div class="ui-form-grid two"><label class="ui-field"><span>消息标题（可选）</span><input v-model="title" maxlength="200" placeholder="例如：明天早读安排" /></label><label class="ui-field"><span>消息类型</span><select v-model="messageType"><option value="text">文本通知</option><option value="notice">公告</option><option value="reminder">提醒</option></select></label></div>
+          <label class="ui-field"><span>消息内容</span><textarea v-model="content" rows="5" maxlength="10000" placeholder="输入要向教室设备发送的内容…"></textarea><small class="field-count">{{ content.length }} / 10000</small></label>
+          <div class="form-actions"><span class="form-hint">将发送到：{{ selectedClassroom?.name || '未选择班级' }}</span><button class="ui-btn ui-btn-primary" type="button" :disabled="sending || !selectedId" @click="send">{{ sending ? '正在发送…' : '发送消息' }}</button></div>
+        </section>
+        <section class="content-card management-card">
+          <div class="list-heading"><div><h3>消息记录</h3><p>{{ selectedClassroom?.name || '所选班级' }} · 最近 {{ messages.length }} 条</p></div><button class="ui-btn ui-btn-sm" type="button" :disabled="loadingMessages || !selectedId" @click="loadMessages">{{ loadingMessages ? '加载中…' : '刷新' }}</button></div>
+          <div v-if="loadingMessages && !messages.length" class="table-empty">正在加载消息…</div>
+          <div v-else-if="!messages.length" class="table-empty">这个班级还没有发送过消息。</div>
+          <div v-else class="message-list">
+            <article v-for="item in messages" :key="item.id" class="message-item">
+              <header><div><span class="status-chip muted">{{ messageTypeLabels[item.message_type] || item.message_type }}</span><h4>{{ item.title || '无标题消息' }}</h4></div><time>{{ fmt(item.created_at) }}</time></header>
+              <p>{{ item.content }}</p>
+              <footer><span class="delivery-summary">{{ deliveryTotal(item) ? '投递记录' : '发送时未发现已绑定设备' }}</span><div v-if="deliveryTotal(item)" class="delivery-chips"><span v-for="(count, status) in item.deliveries" :key="status" class="delivery-chip" :class="status">{{ deliveryLabels[status] || status }} {{ count }}</span></div></footer>
+            </article>
+          </div>
+        </section>
+      </template>
+    </template>
+  </div>
+</template>
