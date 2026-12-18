@@ -2,11 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { listPlatformUsers, updatePlatformUserStatus } from '../api/campusrelay'
 import type { PlatformUser } from '../api/campusrelay'
-import { useAuth } from '../stores/auth'
 import { notify } from '../composables/useToast'
 import ConfirmModal from '../components/ConfirmModal.vue'
 
-const auth = useAuth()
 const users = ref<PlatformUser[]>([])
 const query = ref('')
 const loading = ref(false)
@@ -41,7 +39,7 @@ async function confirmToggle() {
 <template>
   <div class="management-page">
     <section class="page-heading">
-      <div><div class="eyebrow">ACCOUNTS</div><h1>账号管理</h1><p>查看平台账号、所属学校与身份。停用后账号不能继续登录或使用现有会话。</p></div>
+      <div><div class="eyebrow">ACCOUNTS</div><h1>账号管理</h1><p>查看平台账号、所属学校与身份。服务器管理员的添加和移除由最高管理员在「服务器管理员」页面管理。</p></div>
     </section>
 
     <section class="content-card management-card">
@@ -58,12 +56,13 @@ async function confirmToggle() {
             <tr v-else-if="!users.length"><td colspan="6"><div class="table-empty">没有匹配的账号</div></td></tr>
             <tr v-for="user in users" :key="user.id">
               <td><div class="entity-cell"><span class="entity-avatar">{{ user.display_name.slice(0, 1) }}</span><div><strong>{{ user.display_name }}</strong><small class="mono">@{{ user.username }}</small></div></div></td>
-              <td><span v-if="user.is_platform_admin" class="status-chip info">平台管理员</span><span v-else class="cell-note">普通用户</span></td>
+              <td><span v-if="user.is_super_admin" class="status-chip pending">最高管理员</span><span v-else-if="user.is_platform_admin" class="status-chip info">服务器管理员</span><span v-else class="cell-note">普通用户</span></td>
               <td><div v-if="user.memberships.length" class="membership-list"><span v-for="item in user.memberships" :key="item.school_id" class="membership-pill">{{ item.school_name }} · {{ roleLabels[item.role] || item.role }}<small v-if="item.status !== 'active'">（已停用）</small></span></div><span v-else class="cell-note">—</span></td>
               <td><span class="status-chip" :class="user.status === 'active' ? 'approved' : 'rejected'">{{ user.status === 'active' ? '正常' : '已停用' }}</span></td>
               <td>{{ fmt(user.created_at) }}</td>
               <td><div class="row-actions">
-                <button class="ui-btn ui-btn-sm" :class="user.status === 'active' ? 'ui-btn-danger-ghost' : 'ui-btn-primary'" type="button" :disabled="user.id === auth.user.value?.user_id" :title="user.id === auth.user.value?.user_id ? '不能停用当前登录账号' : ''" @click="askToggle(user)">{{ user.status === 'active' ? '停用' : '启用' }}</button>
+                <button v-if="!user.is_platform_admin" class="ui-btn ui-btn-sm" :class="user.status === 'active' ? 'ui-btn-danger-ghost' : 'ui-btn-primary'" type="button" @click="askToggle(user)">{{ user.status === 'active' ? '停用' : '启用' }}</button>
+                <span v-else class="cell-note">由最高管理员管理</span>
               </div></td>
             </tr>
           </tbody>

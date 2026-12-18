@@ -57,7 +57,7 @@ async function save() {
     } else {
       const data = await createClassroomRequest(name)
       if (data.status === 'auto_approved') notify('班级已创建，当前账号已加入该班级')
-      else notify(data.message || '申请已提交，等待平台管理员审核', 'info')
+      else notify(data.message || '申请已提交，等待服务器管理员审核', 'info')
       editorOpen.value = false; await load()
     }
   } catch (error) { formError.value = error instanceof Error ? error.message : '保存班级失败' }
@@ -80,7 +80,7 @@ async function copyCode(code: string) {
 <template>
   <div class="management-page">
     <section class="page-heading">
-      <div><div class="eyebrow">CLASSROOMS</div><h1>班级管理</h1><p>创建班级并查看班级代码。每校每日自动创建有名额限制，超过后提交平台管理员审核。</p></div>
+      <div><div class="eyebrow">CLASSROOMS</div><h1>班级管理</h1><p>创建班级并查看班级代码。每校每日自动创建有名额限制，超过后提交服务器管理员审核。</p></div>
       <button v-if="activeSchool" class="primary-button" type="button" @click="openCreate"><span>＋</span>新建班级</button>
     </section>
 

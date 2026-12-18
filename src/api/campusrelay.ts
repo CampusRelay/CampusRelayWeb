@@ -8,6 +8,7 @@ export interface SessionInfo {
   schools: SchoolChoice[]
   active_school: SchoolChoice | null
   is_platform_admin: boolean
+  is_super_admin: boolean
   session: { expires_at: string }
 }
 
@@ -19,11 +20,39 @@ export interface RegistrationStart {
   user_id: number | null
   school_name: string
 }
-export function registerTeacher(data: { school_name: string; join_code: string; username: string; display_name: string; password: string }) {
+export function registerTeacher(data: { school_code: string; username: string; display_name: string; password: string }) {
   return apiRequest<RegistrationStart>('/auth/register', { method: 'POST', body: JSON.stringify(data) })
 }
 export function getRegistrationStatus(requestId: string) {
   return apiRequest<{ status: 'pending' | 'auto_approved' | 'approved' | 'rejected'; request_id: string; username: string; reviewed_at: string | null }>(`/auth/registration-status/${encodeURIComponent(requestId)}`)
+}
+export interface SchoolRegistrationStart {
+  status: 'pending'
+  request_id: string
+  school_name: string
+  message: string
+}
+export function registerSchool(data: { school_name: string; address: string; contact: string; phone: string; username: string; display_name: string; password: string }) {
+  return apiRequest<SchoolRegistrationStart>('/auth/school-register', { method: 'POST', body: JSON.stringify(data) })
+}
+export interface SchoolRegistrationStatus {
+  request_id: string
+  school_name: string
+  address: string
+  contact: string
+  phone: string
+  username: string
+  display_name: string
+  status: 'pending' | 'approved' | 'rejected'
+  created_at: string
+  reviewed_at: string | null
+  review_note: string | null
+  user_id: number | null
+  school_id: number | null
+  school_code: string | null
+}
+export function getSchoolRegistrationStatus(requestId: string) {
+  return apiRequest<SchoolRegistrationStatus>(`/auth/school-registration-status/${encodeURIComponent(requestId)}`)
 }
 
 export type RequestStatus = 'pending' | 'auto_approved' | 'approved' | 'rejected'
@@ -82,19 +111,19 @@ export function rejectClassroomCreation(id: string, reason: string) {
   })
 }
 
-/* ---------- 学校注册码 ---------- */
-export interface JoinCodeState { school_id: number; has_code: boolean; is_active: boolean; created_at: string | null; revoked_at: string | null; code?: string }
-export function getJoinCode(schoolId: number) {
-  return apiRequest<JoinCodeState>(`/platform/schools/${schoolId}/join-code`)
+export interface SchoolRegistrationRequest extends SchoolRegistrationStatus {
+  reviewed_by_user_id: number | null
 }
-export function createJoinCode(schoolId: number) {
-  return apiRequest<JoinCodeState>(`/platform/schools/${schoolId}/join-code`, { method: 'POST' })
+export function listSchoolRegistrationRequests(status = 'pending') {
+  return apiRequest<{ total: number; requests: SchoolRegistrationRequest[] }>(`/platform/school-registration-requests?status=${status}&limit=200`)
 }
-export function rotateJoinCode(schoolId: number) {
-  return apiRequest<JoinCodeState>(`/platform/schools/${schoolId}/join-code/rotate`, { method: 'POST' })
+export function approveSchoolRegistration(id: string) {
+  return apiRequest<{ status: string; message: string; user_id: number; school_id: number; school_code: string }>(`/platform/school-registration-requests/${encodeURIComponent(id)}/approve`, { method: 'POST' })
 }
-export function revokeJoinCode(schoolId: number) {
-  return apiRequest(`/platform/schools/${schoolId}/join-code/revoke`, { method: 'POST' })
+export function rejectSchoolRegistration(id: string, reason: string) {
+  return apiRequest(`/platform/school-registration-requests/${encodeURIComponent(id)}/reject`, {
+    method: 'POST', body: JSON.stringify({ reason }),
+  })
 }
 
 /* ---------- 班级与成员 ---------- */
@@ -177,7 +206,7 @@ export function sendClassroomMessage(classroomId: number, data: { title: string 
 
 /* ---------- 平台账号 ---------- */
 export interface PlatformUser {
-  id: number; username: string; display_name: string; status: string; is_platform_admin: boolean; created_at: string;
+  id: number; username: string; display_name: string; status: string; is_platform_admin: boolean; is_super_admin: boolean; created_at: string;
   memberships: { school_id: number; school_name: string; role: string; status: string }[]
 }
 export function listPlatformUsers(query = '') {
@@ -185,4 +214,18 @@ export function listPlatformUsers(query = '') {
 }
 export function updatePlatformUserStatus(userId: number, status: 'active' | 'inactive') {
   return apiRequest(`/platform/users/${userId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) })
+}
+
+/* ---------- 服务器管理员（仅最高管理员可管理） ---------- */
+export interface PlatformAdmin {
+  user_id: number; username: string; display_name: string; status: string; is_super_admin: boolean; created_at: string
+}
+export function listPlatformAdmins() {
+  return apiRequest<{ total: number; admins: PlatformAdmin[] }>('/platform/admins')
+}
+export function addPlatformAdmin(data: { username: string; display_name?: string; password?: string }) {
+  return apiRequest<{ status: string; message: string; admin: PlatformAdmin; created: boolean }>('/platform/admins', { method: 'POST', body: JSON.stringify(data) })
+}
+export function removePlatformAdmin(userId: number) {
+  return apiRequest(`/platform/admins/${userId}`, { method: 'DELETE' })
 }

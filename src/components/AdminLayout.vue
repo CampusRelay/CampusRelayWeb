@@ -14,6 +14,7 @@ const loggingOut = ref(false)
 const activePage = computed(() => String(route.meta.title || '总览'))
 const activeSchool = computed(() => auth.activeSchool.value)
 const isPlatform = computed(() => auth.isPlatformAdmin.value)
+const isSuper = computed(() => auth.isSuperAdmin.value)
 
 interface NavItem { name: string; icon: string; path: string }
 interface NavGroup { label: string; items: NavItem[] }
@@ -24,9 +25,9 @@ const navGroups = computed<NavGroup[]>(() => {
     groups.push({ label: '平台管理', items: [
       { name: '总览', icon: '◫', path: '/dashboard' },
       { name: '学校管理', icon: '▤', path: '/school-manage' },
-      { name: '教师注册码', icon: '⌁', path: '/school-access' },
       { name: '审核中心', icon: '✓', path: '/review-center' },
       { name: '账号管理', icon: '♙', path: '/user-manage' },
+      ...(isSuper.value ? [{ name: '服务器管理员', icon: '★', path: '/server-admins' }] : []),
     ] })
   }
   if (activeSchool.value) {
@@ -60,7 +61,10 @@ const availableSchools = computed(() => {
 })
 
 const roleText = computed(() => {
-  if (isPlatform.value) return activeSchool.value ? '平台管理员 · 学校视图' : '平台管理员'
+  if (isPlatform.value) {
+    const label = isSuper.value ? '最高管理员' : '服务器管理员'
+    return activeSchool.value ? `${label} · 学校视图` : label
+  }
   const role = activeSchool.value?.role || ''
   return ({ owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生', parent: '家长' } as Record<string, string>)[role] || '学校成员'
 })

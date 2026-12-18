@@ -10,8 +10,13 @@ const health = ref<'checking' | 'ok' | 'error'>('checking')
 const database = ref<'checking' | 'ok' | 'error'>('checking')
 const switchingId = ref<number | null>(null)
 const loggingOut = ref(false)
-const roleLabels: Record<string, string> = { owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生', parent: '家长', platform_admin: '平台管理员' }
-const activeRole = computed(() => roleLabels[auth.activeSchool.value?.role || ''] || (auth.isPlatformAdmin.value ? '平台管理员' : '学校成员'))
+const roleLabels: Record<string, string> = { owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生', parent: '家长' }
+const identityLabel = computed(() => auth.isSuperAdmin.value ? '最高管理员' : auth.isPlatformAdmin.value ? '服务器管理员' : '普通用户')
+const activeRole = computed(() => {
+  if (auth.isSuperAdmin.value) return '最高管理员'
+  if (auth.isPlatformAdmin.value) return '服务器管理员'
+  return roleLabels[auth.activeSchool.value?.role || ''] || '学校成员'
+})
 const sessionExpiry = computed(() => {
   // 会话过期时间由后端在 /auth/me 返回，页面只显示当前登录状态。
   return auth.user.value ? '当前会话由服务端安全校验' : '—'
@@ -50,7 +55,7 @@ async function doLogout() {
         <dl class="info-list">
           <div><dt>显示名称</dt><dd>{{ auth.user.value?.display_name || '—' }}</dd></div>
           <div><dt>登录账号</dt><dd class="mono">@{{ auth.user.value?.username || '—' }}</dd></div>
-          <div><dt>平台身份</dt><dd>{{ auth.isPlatformAdmin.value ? '平台管理员' : '普通用户' }}</dd></div>
+        <div><dt>平台身份</dt><dd>{{ identityLabel }}</dd></div>
           <div><dt>当前学校</dt><dd>{{ auth.activeSchool.value?.school_name || '未选择学校' }}</dd></div>
           <div><dt>当前角色</dt><dd>{{ activeRole }}</dd></div>
           <div><dt>登录状态</dt><dd>{{ sessionExpiry }}</dd></div>

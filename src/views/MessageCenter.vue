@@ -71,7 +71,7 @@ async function send() {
       <div><div class="eyebrow">MESSAGE CENTER</div><h1>消息中心</h1><p>向班级绑定的教室设备发送通知，并查看每次消息的投递情况。</p></div>
     </section>
     <div v-if="!activeSchool" class="context-notice"><div><strong>还没有进入学校</strong><p>请在页面顶部的「学校工作台」下拉框选择一所学校。</p></div></div>
-    <div v-else-if="!canSend" class="context-notice"><div><strong>当前身份不能发送班级消息</strong><p>消息中心面向教师、学校管理员与平台管理员开放。</p></div></div>
+    <div v-else-if="!canSend" class="context-notice"><div><strong>当前身份不能发送班级消息</strong><p>消息中心面向教师、学校管理员与服务器管理员开放。</p></div></div>
     <template v-else>
       <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="loadClasses">重试</button></div>
       <div v-if="!loadingClasses && !classrooms.length" class="context-notice"><div><strong>还没有可发送消息的班级</strong><p>先创建或申请一个班级，再回来发布消息。</p></div><button class="ui-btn ui-btn-primary" type="button" @click="router.push('/class-manage')">前往班级管理</button></div>

@@ -6,13 +6,13 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true, title: '登录' } },
-    { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue'), meta: { public: true, title: '教师注册' } },
+    { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue'), meta: { public: true, title: '注册' } },
     {
       path: '/', component: AdminLayout, redirect: '/dashboard',
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '总览' } },
         { path: 'school-manage', name: 'school-manage', component: () => import('../views/SchoolManage.vue'), meta: { title: '学校管理', platformOnly: true } },
-        { path: 'school-access', name: 'school-access', component: () => import('../views/SchoolAccess.vue'), meta: { title: '教师注册码', platformOnly: true } },
+        { path: 'server-admins', name: 'server-admins', component: () => import('../views/ServerAdmins.vue'), meta: { title: '服务器管理员', superOnly: true } },
         { path: 'review-center', name: 'review-center', component: () => import('../views/ReviewCenter.vue'), meta: { title: '审核中心', platformOnly: true } },
         { path: 'user-manage', name: 'user-manage', component: () => import('../views/UserManage.vue'), meta: { title: '账号管理', platformOnly: true } },
         { path: 'class-manage', name: 'class-manage', component: () => import('../views/ClassroomManage.vue'), meta: { title: '班级管理' } },
@@ -37,6 +37,7 @@ router.beforeEach(async (to) => {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.platformOnly && !auth.isPlatformAdmin.value) return { name: 'dashboard' }
+  if (to.meta.superOnly && !auth.isSuperAdmin.value) return { name: 'dashboard' }
   return true
 })
 

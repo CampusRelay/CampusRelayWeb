@@ -6,6 +6,7 @@ const user = ref<AuthUser | null>(null)
 const schools = ref<SchoolChoice[]>([])
 const activeSchool = ref<SchoolChoice | null>(null)
 const isPlatformAdmin = ref(false)
+const isSuperAdmin = ref(false)
 const checked = ref(false)
 const sessionError = ref('')
 let pending: Promise<void> | null = null
@@ -15,6 +16,7 @@ function clearSession() {
   schools.value = []
   activeSchool.value = null
   isPlatformAdmin.value = false
+  isSuperAdmin.value = false
 }
 
 async function loadSession(): Promise<void> {
@@ -24,6 +26,7 @@ async function loadSession(): Promise<void> {
     schools.value = info.schools
     activeSchool.value = info.active_school
     isPlatformAdmin.value = info.is_platform_admin
+    isSuperAdmin.value = info.is_super_admin
     sessionError.value = ''
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) clearSession()
@@ -58,7 +61,7 @@ export async function logout(): Promise<void> {
 
 export function useAuth() {
   return {
-    user, schools, activeSchool, isPlatformAdmin, checked, sessionError,
+    user, schools, activeSchool, isPlatformAdmin, isSuperAdmin, checked, sessionError,
     isAuthenticated: computed(() => user.value !== null),
     canManageSchool: computed(() => isPlatformAdmin.value || ['owner', 'admin'].includes(activeSchool.value?.role || '')),
     canTeach: computed(() => isPlatformAdmin.value || ['owner', 'admin', 'teacher'].includes(activeSchool.value?.role || '')),

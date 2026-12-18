@@ -118,7 +118,7 @@ async function saveSchool() {
   const code = schoolForm.value.code.trim()
 
   if (!name || !code) {
-    formError.value = '请填写学校名称和学校代码。'
+    formError.value = '请填写学校名称和学校注册码。'
     return
   }
 
@@ -340,7 +340,7 @@ onMounted(() => {
           <thead>
             <tr>
               <th>学校信息</th>
-              <th>学校代码</th>
+              <th>学校注册码</th>
               <th>所在地区</th>
               <th>联系人</th>
               <th>状态</th>
@@ -528,13 +528,13 @@ onMounted(() => {
             </label>
 
             <label class="form-field">
-              <span>学校代码 <b>*</b></span>
+              <span>学校注册码 <b>*</b></span>
               <input
                 v-model="schoolForm.code"
                 type="text"
-                maxlength="30"
+                maxlength="50"
                 required
-                placeholder="例如：SCH006"
+                placeholder="例如：SCH-XXXXXX（教师用它加入学校）"
               />
             </label>
 

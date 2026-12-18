@@ -1808,6 +1808,10 @@ a { color: #5263d4; }
 .entity-cell small { color: #a0a9b8; font-size: 10px; }
 .entity-avatar { display: grid; width: 34px; height: 34px; flex-shrink: 0; place-items: center; border-radius: 50%; color: #5868d7; background: #edf0ff; font-size: 13px; font-weight: 700; }
 .entity-avatar.square { border-radius: 9px; }
+.entity-avatar.owner { color: #9b6b14; background: #fff4d9; }
+.activity-marker.orange-marker { background: #eea23e; }
+.auth-tabs { display: flex; width: 100%; margin-bottom: 20px; }
+.auth-tabs button { flex: 1; justify-content: center; }
 .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .cell-note { display: block; margin-top: 4px; color: #9ba4b2; font-size: 10px; white-space: nowrap; }
 .note-cell { max-width: 180px; overflow: hidden; color: #929cac; font-size: 11px; text-overflow: ellipsis; }
@@ -1950,6 +1954,8 @@ a { color: #5263d4; }
   .form-actions { align-items: flex-start; flex-direction: column; }
   .toast-stack { top: 14px; right: 12px; left: 12px; align-items: stretch; }
   .toast-item { max-width: none; }
+  .segmented-tabs { display: flex; max-width: 100%; overflow-x: auto; }
+  .segmented-tabs button { flex: 0 0 auto; padding: 8px 13px; white-space: nowrap; }
 }
 
 @media (max-width: 560px) {
@@ -1972,4 +1978,8 @@ a { color: #5263d4; }
   .delivery-chips { justify-content: flex-start; }
   .breadcrumb > span:not(.breadcrumb-separator), .breadcrumb-separator { display: none; }
   .school-switcher select { width: 132px; }
+  .segmented-tabs { width: 100%; }
+  .segmented-tabs button { padding: 8px 10px; font-size: 11px; }
+  .breadcrumb strong { font-size: 13px; }
+  .topbar { gap: 8px; }
 }

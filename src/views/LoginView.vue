@@ -36,7 +36,7 @@ async function submit() {
     await router.replace(target)
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) errorMessage.value = '账号或密码不正确。'
-    else if (error instanceof ApiError && error.status === 403) errorMessage.value = '账号尚未加入可用学校，请联系学校或平台管理员。'
+    else if (error instanceof ApiError && error.status === 403) errorMessage.value = '账号尚未加入可用学校，请联系学校或服务器管理员。'
     else errorMessage.value = error instanceof Error ? error.message : '登录失败，请稍后重试。'
   } finally { submitting.value = false }
 }
@@ -72,7 +72,7 @@ async function submit() {
           </label>
           <button class="ui-btn ui-btn-primary auth-submit" type="submit" :disabled="submitting">{{ submitting ? '正在登录…' : '登录' }}</button>
         </form>
-        <div class="auth-card-foot">还没有账号？<router-link to="/register">教师注册</router-link></div>
+        <div class="auth-card-foot">还没有账号？<router-link to="/register">教师 / 学校注册</router-link></div>
         <div class="auth-service"><span class="service-dot" :class="serviceState"></span>{{ serviceState === 'online' ? '服务与数据库运行正常' : serviceState === 'offline' ? '暂时无法确认服务状态' : '正在检查服务状态…' }}</div>
       </div>
     </section>

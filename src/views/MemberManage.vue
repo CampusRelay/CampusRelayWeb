@@ -98,7 +98,7 @@ async function review(request: JoinRequest, decision: 'approved' | 'rejected') {
       <div><div class="eyebrow">CLASSROOM MEMBERS</div><h1>成员管理</h1><p>管理每个班级的教师、学生与家长，并处理学生或家长提交的入班申请。</p></div>
     </section>
     <div v-if="!activeSchool" class="context-notice"><div><strong>还没有进入学校</strong><p>请在页面顶部的「学校工作台」下拉框选择一所学校。</p></div></div>
-    <div v-else-if="!canView" class="context-notice"><div><strong>当前身份不能查看班级成员</strong><p>成员管理面向教师、学校管理员与平台管理员开放。</p></div></div>
+    <div v-else-if="!canView" class="context-notice"><div><strong>当前身份不能查看班级成员</strong><p>成员管理面向教师、学校管理员与服务器管理员开放。</p></div></div>
     <template v-else>
       <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="loadClasses">重试</button></div>
       <div v-if="!loadingClasses && !classrooms.length" class="context-notice"><div><strong>还没有启用中的班级</strong><p>先到班级管理创建一个班级，再回来添加成员。</p></div></div>
