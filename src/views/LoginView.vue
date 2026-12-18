@@ -32,7 +32,7 @@ async function submit() {
   try {
     await auth.login(username.value.trim(), password.value)
     notify('登录成功，欢迎回来')
-    const target = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/dashboard'
+    const target = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/message-center'
     await router.replace(target)
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) errorMessage.value = '账号或密码不正确。'

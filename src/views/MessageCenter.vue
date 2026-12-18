@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import { listClassrooms, listClassroomMessages, sendClassroomMessage } from '../api/campusrelay'
 import type { Classroom, ClassroomMessage } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
+import AppModal from '../components/AppModal.vue'
 
 const router = useRouter()
 const auth = useAuth()
@@ -49,20 +50,53 @@ async function loadMessages() {
 watch(() => activeSchool.value?.school_id, loadClasses, { immediate: true })
 watch(selectedId, loadMessages)
 
-async function send() {
+interface PendingMessage { classroomId: number; classroomName: string; title: string | null; content: string; messageType: string }
+const confirmOpen = ref(false)
+const confirmLocked = ref(true)
+const confirmError = ref('')
+const pendingMessage = ref<PendingMessage | null>(null)
+let confirmTimer: ReturnType<typeof setTimeout> | undefined
+
+function openConfirm() {
   if (sending.value || !selectedId.value) return
   formError.value = ''
   const body = content.value.trim()
   if (!body) { formError.value = '请填写消息内容。'; return }
+  pendingMessage.value = {
+    classroomId: Number(selectedId.value),
+    classroomName: selectedClassroom.value?.name || '所选班级',
+    title: title.value.trim() || null,
+    content: body,
+    messageType: messageType.value,
+  }
+  confirmError.value = ''
+  confirmLocked.value = true
+  confirmOpen.value = true
+  if (confirmTimer) clearTimeout(confirmTimer)
+  confirmTimer = setTimeout(() => { confirmLocked.value = false }, 1000)
+}
+function closeConfirm() {
+  if (sending.value) return
+  confirmOpen.value = false
+  if (confirmTimer) clearTimeout(confirmTimer)
+  confirmTimer = undefined
+}
+async function confirmSend() {
+  if (sending.value || confirmLocked.value || !pendingMessage.value) return
   sending.value = true
+  confirmError.value = ''
   try {
-    const data = await sendClassroomMessage(Number(selectedId.value), { title: title.value.trim() || null, content: body, message_type: messageType.value })
+    const payload = pendingMessage.value
+    const data = await sendClassroomMessage(payload.classroomId, { title: payload.title, content: payload.content, message_type: payload.messageType })
     if (data.delivery_count > 0) notify(`消息已入队，将投递到 ${data.delivery_count} 台设备`)
     else notify('消息已保存，但当前班级没有已绑定的可用设备', 'info')
+    confirmOpen.value = false
+    pendingMessage.value = null
     title.value = ''; content.value = ''; messageType.value = 'text'; await loadMessages()
-  } catch (error) { formError.value = error instanceof Error ? error.message : '发送消息失败' }
+  } catch (error) { confirmError.value = error instanceof Error ? error.message : '发送消息失败' }
   finally { sending.value = false }
 }
+onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
 </script>
 
 <template>
@@ -85,7 +119,7 @@ async function send() {
           <div v-if="formError" class="ui-alert error">{{ formError }}</div>
           <div class="ui-form-grid two"><label class="ui-field"><span>消息标题（可选）</span><input v-model="title" maxlength="200" placeholder="例如：明天早读安排" /></label><label class="ui-field"><span>消息类型</span><select v-model="messageType"><option value="text">文本通知</option><option value="notice">公告</option><option value="reminder">提醒</option></select></label></div>
           <label class="ui-field"><span>消息内容</span><textarea v-model="content" rows="5" maxlength="10000" placeholder="输入要向教室设备发送的内容…"></textarea><small class="field-count">{{ content.length }} / 10000</small></label>
-          <div class="form-actions"><span class="form-hint">将发送到：{{ selectedClassroom?.name || '未选择班级' }}</span><button class="ui-btn ui-btn-primary" type="button" :disabled="sending || !selectedId" @click="send">{{ sending ? '正在发送…' : '发送消息' }}</button></div>
+          <div class="form-actions"><span class="form-hint">将发送到：{{ selectedClassroom?.name || '未选择班级' }}</span><button class="ui-btn ui-btn-primary" type="button" :disabled="sending || !selectedId" @click="openConfirm">发送消息</button></div>
         </section>
         <section class="content-card management-card">
           <div class="list-heading"><div><h3>消息记录</h3><p>{{ selectedClassroom?.name || '所选班级' }} · 最近 {{ messages.length }} 条</p></div><button class="ui-btn ui-btn-sm" type="button" :disabled="loadingMessages || !selectedId" @click="loadMessages">{{ loadingMessages ? '加载中…' : '刷新' }}</button></div>
@@ -101,5 +135,18 @@ async function send() {
         </section>
       </template>
     </template>
+    <AppModal v-if="confirmOpen && pendingMessage" title="确认发送消息" subtitle="请核对班级和消息内容；确认按钮需等待 1 秒后生效。" @close="closeConfirm">
+      <div v-if="confirmError" class="ui-alert error">{{ confirmError }}</div>
+      <dl class="message-confirm-meta">
+        <div><dt>发送班级</dt><dd><strong>{{ pendingMessage.classroomName }}</strong></dd></div>
+        <div><dt>消息标题</dt><dd>{{ pendingMessage.title || '无标题消息' }}</dd></div>
+        <div><dt>消息类型</dt><dd>{{ messageTypeLabels[pendingMessage.messageType] || pendingMessage.messageType }}</dd></div>
+      </dl>
+      <div class="message-confirm-content">{{ pendingMessage.content }}</div>
+      <template #footer>
+        <button class="ui-btn" type="button" :disabled="sending" @click="closeConfirm">取消</button>
+        <button class="ui-btn ui-btn-primary" type="button" :disabled="confirmLocked || sending" @click="confirmSend">{{ sending ? '正在发送…' : confirmLocked ? '请等待 1 秒…' : '确认发送' }}</button>
+      </template>
+    </AppModal>
   </div>
 </template>

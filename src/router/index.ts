@@ -8,7 +8,7 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true, title: '登录' } },
     { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue'), meta: { public: true, title: '注册' } },
     {
-      path: '/', component: AdminLayout, redirect: '/dashboard',
+      path: '/', component: AdminLayout, redirect: '/message-center',
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '总览' } },
         { path: 'school-manage', name: 'school-manage', component: () => import('../views/SchoolManage.vue'), meta: { title: '学校管理', platformOnly: true } },
@@ -22,23 +22,23 @@ const router = createRouter({
         { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { title: '系统设置' } },
       ],
     },
-    { path: '/:pathMatch(.*)*', redirect: '/dashboard' },
+    { path: '/:pathMatch(.*)*', redirect: '/message-center' },
   ],
 })
 
 router.beforeEach(async (to) => {
   const auth = useAuth()
   if (to.meta.public) {
-    if (to.name === 'login' && auth.isAuthenticated.value) return { name: 'dashboard' }
+    if (to.name === 'login' && auth.isAuthenticated.value) return { name: 'message-center' }
     return true
   }
   await ensureSession()
   if (!auth.isAuthenticated.value) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
-  if (to.meta.platformOnly && !auth.isPlatformAdmin.value) return { name: 'dashboard' }
-  if (to.meta.superOnly && !auth.isSuperAdmin.value) return { name: 'dashboard' }
-  if (to.meta.schoolAdminOnly && !auth.canManageSchool.value) return { name: 'dashboard' }
+  if (to.meta.platformOnly && !auth.isPlatformAdmin.value) return { name: 'message-center' }
+  if (to.meta.superOnly && !auth.isSuperAdmin.value) return { name: 'message-center' }
+  if (to.meta.schoolAdminOnly && !auth.canManageSchool.value) return { name: 'message-center' }
   return true
 })
 
