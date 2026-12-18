@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useAuth } from '../stores/auth'
 import { bindDevice, listClassrooms, listDevices, registerDevice, unbindDevice } from '../api/campusrelay'
 import type { Classroom, Device } from '../api/campusrelay'
@@ -26,6 +26,7 @@ const acting = ref(false)
 
 const activeClassrooms = computed(() => classrooms.value.filter((item) => item.status === 'active'))
 const boundCount = computed(() => devices.value.filter((item) => item.classroom_id !== null).length)
+const onlineCount = computed(() => devices.value.filter((item) => item.online).length)
 const visibleDevices = computed(() => {
   const keyword = searchText.value.trim().toLowerCase()
   return devices.value.filter((item) => !keyword || `${item.name} ${item.serial_number} ${item.classroom_name || ''}`.toLowerCase().includes(keyword))
@@ -43,6 +44,12 @@ async function load() {
   finally { loading.value = false }
 }
 watch(() => activeSchool.value?.school_id, load, { immediate: true })
+let refreshTimer: number | undefined
+onMounted(() => { refreshTimer = window.setInterval(async () => {
+  if (!activeSchool.value || !canManage.value) return
+  try { devices.value = (await listDevices()).devices } catch { /* 下次刷新重试 */ }
+}, 10000) })
+onBeforeUnmount(() => { if (refreshTimer !== undefined) window.clearInterval(refreshTimer) })
 
 function openRegister() { Object.assign(form, { serial_number: '', name: '', device_type: 'display', classroom_id: '' }); formError.value = ''; registerOpen.value = true }
 async function saveDevice() {
@@ -82,12 +89,12 @@ async function confirmUnbind() {
     <div v-if="!activeSchool" class="context-notice"><div><strong>还没有进入学校</strong><p>请在页面顶部的「学校工作台」下拉框选择一所学校。</p></div></div>
     <div v-else-if="!canManage" class="context-notice"><div><strong>需要学校管理员权限</strong><p>当前账号可以管理班级和消息；设备的登记与绑定由学校管理员操作。</p></div></div>
     <template v-else>
-      <section class="mini-stats"><div><span>设备总数</span><strong>{{ devices.length }}</strong></div><div><span>已绑定班级</span><strong>{{ boundCount }}</strong></div><div><span>待绑定</span><strong>{{ devices.length - boundCount }}</strong></div></section>
+      <section class="mini-stats"><div><span>设备总数</span><strong>{{ devices.length }}</strong></div><div><span>已绑定班级</span><strong>{{ boundCount }}</strong></div><div><span>待绑定</span><strong>{{ devices.length - boundCount }}</strong></div><div><span>在线设备</span><strong>{{ onlineCount }}</strong></div></section>
       <section class="content-card management-card">
-        <div class="list-heading"><div><h3>{{ activeSchool.school_name }} · 设备列表</h3><p>显示 {{ visibleDevices.length }} 台设备</p></div><label class="search-box"><span>⌕</span><input v-model="searchText" placeholder="搜索设备名称、序列号或班级" /></label></div>
+        <div class="list-heading"><div><h3>{{ activeSchool.school_name }} · 设备列表</h3><p>显示 {{ visibleDevices.length }} 台设备 · 在线状态每 10 秒刷新</p></div><label class="search-box"><span>⌕</span><input v-model="searchText" placeholder="搜索设备名称、序列号或班级" /></label></div>
         <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="load">重试</button></div>
         <div class="table-scroll"><table class="data-table">
-          <thead><tr><th>设备</th><th>类型</th><th>绑定班级</th><th>状态</th><th>最近连接</th><th class="align-right">操作</th></tr></thead>
+          <thead><tr><th>设备</th><th>类型</th><th>绑定班级</th><th>在线状态</th><th>最近连接</th><th class="align-right">操作</th></tr></thead>
           <tbody>
             <tr v-if="loading && !devices.length"><td colspan="6"><div class="table-empty">正在加载设备…</div></td></tr>
             <tr v-else-if="!visibleDevices.length"><td colspan="6"><div class="table-empty">还没有登记设备，点击右上角「登记设备」开始。</div></td></tr>
@@ -95,7 +102,7 @@ async function confirmUnbind() {
               <td><div class="entity-cell"><span class="entity-avatar square">▣</span><div><strong>{{ item.name }}</strong><small class="mono">{{ item.serial_number }}</small></div></div></td>
               <td>{{ typeLabels[item.device_type] || item.device_type }}</td>
               <td><span v-if="item.classroom_name" class="status-chip info">{{ item.classroom_name }}</span><span v-else class="status-chip muted">未绑定</span><small v-if="item.bound_at" class="cell-note">绑定于 {{ fmt(item.bound_at) }}</small></td>
-              <td><span class="status-chip" :class="item.status === 'active' ? 'approved' : 'muted'">{{ item.status === 'active' ? '正常' : '已停用' }}</span></td>
+              <td><span class="status-chip" :class="item.online ? 'approved' : 'muted'"><span class="online-dot" :class="{ online: item.online }"></span>{{ item.online ? '在线' : '离线' }}</span><small v-if="item.status !== 'active'" class="cell-note">设备已停用</small></td>
               <td>{{ item.last_seen_at ? fmt(item.last_seen_at) : '尚未连接' }}</td>
               <td><div class="row-actions"><button v-if="!item.classroom_id" class="ui-btn ui-btn-primary ui-btn-sm" type="button" @click="openBind(item)">绑定班级</button><button v-else class="ui-btn ui-btn-danger-ghost ui-btn-sm" type="button" @click="unbindTarget = item">解除绑定</button></div></td>
             </tr>

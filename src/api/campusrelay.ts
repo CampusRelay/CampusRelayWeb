@@ -174,7 +174,7 @@ export function reviewClassroomJoinRequest(classroomId: number, requestId: strin
 
 /* ---------- 设备 ---------- */
 export interface Device {
-  id: number; serial_number: string; name: string; device_type: string; status: string;
+  id: number; serial_number: string; name: string; device_type: string; status: string; online: boolean;
   classroom_id: number | null; classroom_name: string | null; bound_at: string | null; last_seen_at: string | null
 }
 export function listDevices() {
