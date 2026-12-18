@@ -40,7 +40,7 @@ const quickLinks = computed(() => {
       : { title: '账号管理', note: '查看账号与所属学校', icon: '♙', tone: 'blue', to: '/user-manage' },
   ]
   return [
-    { title: '班级管理', note: '查看、创建与管理班级', icon: '▦', tone: 'purple', to: '/class-manage' },
+    { title: '班级管理', note: '查看班级列表与班级代码', icon: '▦', tone: 'purple', to: '/class-manage' },
     { title: '设备管理', note: auth.canManageSchool.value ? '登记与绑定教室设备' : '设备由学校管理员维护', icon: '▣', tone: 'green', to: '/device-manage', hide: !auth.canManageSchool.value },
     { title: '消息中心', note: '向教室设备发送消息', icon: '✉', tone: 'blue', to: '/message-center' },
   ].filter((item) => !item.hide)

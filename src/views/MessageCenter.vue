@@ -26,7 +26,7 @@ const formError = ref('')
 const selectedClassroom = computed(() => classrooms.value.find((item) => item.id === selectedId.value) || null)
 const deliveryTotal = (message: ClassroomMessage) => Object.values(message.deliveries || {}).reduce((sum, count) => sum + count, 0)
 const deliveryLabels: Record<string, string> = { pending: '待送达', delivered: '已送达', acknowledged: '已确认', failed: '失败' }
-const messageTypeLabels: Record<string, string> = { text: '文本通知', notice: '公告', reminder: '提醒' }
+const messageTypeLabels: Record<string, string> = { text: '普通通知', notice: '重要通知', reminder: '紧急通知' }
 function fmt(value: string) { return new Date(value).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) }
 
 async function loadClasses() {
@@ -108,7 +108,7 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
     <div v-else-if="!canSend" class="context-notice"><div><strong>当前身份不能发送班级消息</strong><p>消息中心面向教师、学校管理员与服务器管理员开放。</p></div></div>
     <template v-else>
       <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="loadClasses">重试</button></div>
-      <div v-if="!loadingClasses && !classrooms.length" class="context-notice"><div><strong>还没有可发送消息的班级</strong><p>先创建或申请一个班级，再回来发布消息。</p></div><button class="ui-btn ui-btn-primary" type="button" @click="router.push('/class-manage')">前往班级管理</button></div>
+      <div v-if="!loadingClasses && !classrooms.length" class="context-notice"><div><strong>还没有可发送消息的班级</strong><p>请在教室客户端「设置」中填写学校与班级名称，提交后会自动添加到班级列表。</p></div><button class="ui-btn" type="button" @click="router.push('/class-manage')">查看班级管理</button></div>
       <template v-else>
         <div class="message-toolbar">
           <div><span class="toolbar-label">发送到班级</span><select v-model="selectedId" class="ui-select class-select" :disabled="loadingClasses"><option v-for="item in classrooms" :key="item.id" :value="item.id">{{ item.name }}</option></select></div>
@@ -117,7 +117,7 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
         <section class="content-card management-card compose-card">
           <div class="card-heading"><div><h3>发布新消息</h3><p>提交后消息进入队列，并会通知当前在线的已绑定设备。</p></div></div>
           <div v-if="formError" class="ui-alert error">{{ formError }}</div>
-          <div class="ui-form-grid two"><label class="ui-field"><span>消息标题（可选）</span><input v-model="title" maxlength="200" placeholder="例如：明天早读安排" /></label><label class="ui-field"><span>消息类型</span><select v-model="messageType"><option value="text">文本通知</option><option value="notice">公告</option><option value="reminder">提醒</option></select></label></div>
+          <div class="ui-form-grid two"><label class="ui-field"><span>消息标题（可选）</span><input v-model="title" maxlength="200" placeholder="例如：明天早读安排" /></label><label class="ui-field"><span>通知等级</span><select v-model="messageType"><option value="text">普通通知（顶部横幅）</option><option value="notice">重要通知（全屏）</option><option value="reminder">紧急通知（全屏）</option></select></label></div>
           <label class="ui-field"><span>消息内容</span><textarea v-model="content" rows="5" maxlength="10000" placeholder="输入要向教室设备发送的内容…"></textarea><small class="field-count">{{ content.length }} / 10000</small></label>
           <div class="form-actions"><span class="form-hint">将发送到：{{ selectedClassroom?.name || '未选择班级' }}</span><button class="ui-btn ui-btn-primary" type="button" :disabled="sending || !selectedId" @click="openConfirm">发送消息</button></div>
         </section>
@@ -140,7 +140,7 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
       <dl class="message-confirm-meta">
         <div><dt>发送班级</dt><dd><strong>{{ pendingMessage.classroomName }}</strong></dd></div>
         <div><dt>消息标题</dt><dd>{{ pendingMessage.title || '无标题消息' }}</dd></div>
-        <div><dt>消息类型</dt><dd>{{ messageTypeLabels[pendingMessage.messageType] || pendingMessage.messageType }}</dd></div>
+        <div><dt>通知等级</dt><dd>{{ messageTypeLabels[pendingMessage.messageType] || pendingMessage.messageType }}</dd></div>
       </dl>
       <div class="message-confirm-content">{{ pendingMessage.content }}</div>
       <template #footer>

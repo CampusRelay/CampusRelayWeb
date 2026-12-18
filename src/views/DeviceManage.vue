@@ -115,7 +115,7 @@ async function confirmUnbind() {
       <div v-if="formError" class="ui-alert error">{{ formError }}</div>
       <div class="ui-form-grid two"><label class="ui-field"><span>设备名称</span><input v-model="form.name" maxlength="100" placeholder="例如：高一（1）班教室电脑" /></label><label class="ui-field"><span>设备序列号</span><input v-model="form.serial_number" maxlength="100" placeholder="设备唯一序列号" /></label></div>
       <div class="ui-form-grid two"><label class="ui-field"><span>设备类型</span><select v-model="form.device_type"><option value="display">显示设备</option><option value="computer">教室电脑</option><option value="projector">投影设备</option><option value="audio">音频设备</option><option value="other">其他设备</option></select></label><label class="ui-field"><span>绑定班级</span><select v-model="form.classroom_id"><option value="" disabled>请选择班级</option><option v-for="item in activeClassrooms" :key="item.id" :value="item.id">{{ item.name }}</option></select></label></div>
-      <p v-if="!activeClassrooms.length" class="form-hint">当前学校还没有启用中的班级，请先到「班级管理」创建班级。</p>
+      <p v-if="!activeClassrooms.length" class="form-hint">当前学校还没有启用中的班级，请先在教室客户端「设置」中配置学校与班级名称。</p>
       <template #footer><button class="ui-btn" type="button" :disabled="saving" @click="registerOpen = false">取消</button><button class="ui-btn ui-btn-primary" type="button" :disabled="saving || !activeClassrooms.length" @click="saveDevice">{{ saving ? '正在登记…' : '登记并绑定' }}</button></template>
     </AppModal>
     <AppModal v-if="bindTarget" :title="`绑定 ${bindTarget.name}`" subtitle="选择要绑定的启用班级。" @close="bindTarget = null">
