@@ -192,14 +192,14 @@ export function unbindDevice(deviceId: number) {
 
 /* ---------- 消息 ---------- */
 export interface ClassroomMessage {
-  id: number; title: string | null; content: string; message_type: string; status: string; created_at: string;
+  id: number; title: string | null; content: string; message_type: string; duration_seconds: number; status: string; created_at: string;
   deliveries: Record<string, number>
 }
 export function listClassroomMessages(classroomId: number, limit = 50) {
   return apiRequest<{ total: number; messages: ClassroomMessage[] }>(`/school/classrooms/${classroomId}/messages?limit=${limit}`)
 }
-export function sendClassroomMessage(classroomId: number, data: { title: string | null; content: string; message_type: string }) {
-  return apiRequest<{ message_id: number; delivery_count: number; created_at: string }>(`/school/classrooms/${classroomId}/messages`, {
+export function sendClassroomMessage(classroomId: number, data: { title: string | null; content: string; message_type: string; duration_seconds: number }) {
+  return apiRequest<{ message_id: number; delivery_count: number; duration_seconds: number; created_at: string }>(`/school/classrooms/${classroomId}/messages`, {
     method: 'POST', body: JSON.stringify(data),
   })
 }
