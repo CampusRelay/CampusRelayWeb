@@ -10,6 +10,7 @@ const router = useRouter()
 const auth = useAuth()
 const switching = ref(false)
 const loggingOut = ref(false)
+const mobileNavOpen = ref(false)
 
 const activePage = computed(() => String(route.meta.title || '总览'))
 const activeSchool = computed(() => auth.activeSchool.value)
@@ -73,6 +74,8 @@ const roleText = computed(() => {
 
 const avatarText = computed(() => (auth.user.value?.display_name || auth.user.value?.username || 'C').slice(0, 1).toUpperCase())
 
+watch(() => route.fullPath, () => { mobileNavOpen.value = false })
+
 watch(isPlatform, async (value) => {
   if (!value) return
   try { await loadSchools() } catch { /* 学校管理页会显示具体错误 */ }
@@ -107,7 +110,7 @@ async function handleLogout() {
 
 <template>
   <div class="app-shell">
-    <aside class="sidebar console-sidebar">
+    <aside class="sidebar console-sidebar" :class="{ 'mobile-open': mobileNavOpen }">
       <div class="brand">
         <div class="brand-mark">C</div>
         <div class="brand-copy">
@@ -123,6 +126,7 @@ async function handleLogout() {
             <router-link
               v-for="item in group.items" :key="item.path" :to="item.path"
               class="nav-item" :class="{ active: route.path === item.path }"
+              @click="mobileNavOpen = false"
             >
               <span class="nav-icon">{{ item.icon }}</span>
               <span>{{ item.name }}</span>
@@ -149,13 +153,17 @@ async function handleLogout() {
         </div>
       </div>
     </aside>
+    <button v-if="mobileNavOpen" class="sidebar-backdrop" type="button" aria-label="关闭导航菜单" @click="mobileNavOpen = false"></button>
 
     <main class="main-area">
       <header class="topbar">
-        <div class="breadcrumb">
-          <span>CampusRelay</span>
-          <span class="breadcrumb-separator">/</span>
-          <strong>{{ activePage }}</strong>
+        <div class="topbar-left">
+          <button class="mobile-menu-button" type="button" aria-label="打开导航菜单" @click="mobileNavOpen = true">☰</button>
+          <div class="breadcrumb">
+            <span>CampusRelay</span>
+            <span class="breadcrumb-separator">/</span>
+            <strong>{{ activePage }}</strong>
+          </div>
         </div>
 
         <div class="topbar-right">
