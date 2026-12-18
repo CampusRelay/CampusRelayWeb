@@ -18,7 +18,7 @@ const router = createRouter({
         { path: 'class-manage', name: 'class-manage', component: () => import('../views/ClassroomManage.vue'), meta: { title: '班级管理' } },
         { path: 'device-manage', name: 'device-manage', component: () => import('../views/DeviceManage.vue'), meta: { title: '设备管理' } },
         { path: 'message-center', name: 'message-center', component: () => import('../views/MessageCenter.vue'), meta: { title: '消息中心' } },
-        { path: 'member-manage', name: 'member-manage', component: () => import('../views/MemberManage.vue'), meta: { title: '成员管理' } },
+        { path: 'member-manage', name: 'member-manage', component: () => import('../views/MemberManage.vue'), meta: { title: '成员管理', schoolAdminOnly: true } },
         { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { title: '系统设置' } },
       ],
     },
@@ -38,6 +38,7 @@ router.beforeEach(async (to) => {
   }
   if (to.meta.platformOnly && !auth.isPlatformAdmin.value) return { name: 'dashboard' }
   if (to.meta.superOnly && !auth.isSuperAdmin.value) return { name: 'dashboard' }
+  if (to.meta.schoolAdminOnly && !auth.canManageSchool.value) return { name: 'dashboard' }
   return true
 })
 

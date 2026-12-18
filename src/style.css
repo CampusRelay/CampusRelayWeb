@@ -1940,9 +1940,16 @@ a { color: #5263d4; }
 }
 
 @media (max-width: 760px) {
-  .console-sidebar .brand { margin-bottom: 22px; }
+  .sidebar { width: 56px; padding: 16px 6px 12px; }
+  .console-sidebar .brand { margin-bottom: 20px; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 11px; font-size: 20px; }
+  .main-area { margin-left: 56px; }
+  .page-content { padding: 23px 16px 40px; }
   .logout-button { display: none; }
-  .topbar { padding-right: 16px; padding-left: 16px; }
+  .topbar { height: 58px; padding-right: 14px; padding-left: 14px; }
+  .page-heading { margin-bottom: 20px; }
+  .page-heading h1 { font-size: 23px; }
+  .data-table { min-width: 600px; }
   .topbar-avatar { display: none; }
   .mini-stats { grid-template-columns: 1fr; }
   .mini-stats > div { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 17px; }
@@ -1966,20 +1973,3 @@ a { color: #5263d4; }
   .ui-modal-foot { padding: 13px 19px 18px; }
   .management-card > .list-heading { padding: 17px 14px 13px; }
   .management-card > .card-heading { padding: 17px 14px 0; }
-  .management-card > .ui-alert { margin: 0 14px 13px; }
-  .management-card > .table-empty { margin: 0 14px 16px; }
-  .inline-search { width: 100%; }
-  .inline-search .search-box { flex: 1; }
-  .message-toolbar > div { align-items: stretch; flex-direction: column; gap: 6px; }
-  .class-select { width: 100%; }
-  .compose-card { padding: 0 15px 17px; }
-  .message-item { padding: 16px 15px; }
-  .message-item footer { align-items: flex-start; flex-direction: column; }
-  .delivery-chips { justify-content: flex-start; }
-  .breadcrumb > span:not(.breadcrumb-separator), .breadcrumb-separator { display: none; }
-  .school-switcher select { width: 132px; }
-  .segmented-tabs { width: 100%; }
-  .segmented-tabs button { padding: 8px 10px; font-size: 11px; }
-  .breadcrumb strong { font-size: 13px; }
-  .topbar { gap: 8px; }
-}

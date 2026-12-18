@@ -40,6 +40,8 @@ const navGroups = computed<NavGroup[]>(() => {
     }
     if (isPlatform.value || ['owner', 'admin', 'teacher'].includes(activeSchool.value.role)) {
       items.push({ name: '消息中心', icon: '✉', path: '/message-center' })
+    }
+    if (isPlatform.value || ['owner', 'admin'].includes(activeSchool.value.role)) {
       items.push({ name: '成员管理', icon: '♧', path: '/member-manage' })
     }
     if (items.length) groups.push({ label: activeSchool.value.school_name, items })
