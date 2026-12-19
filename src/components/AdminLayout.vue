@@ -50,6 +50,7 @@ const navGroups = computed<NavGroup[]>(() => {
   groups.push({ label: '个人', items: [
     ...(isPlatform.value ? [] : [{ name: '总览', icon: '◫', path: '/dashboard' }]),
     { name: '系统设置', icon: '⚙', path: '/settings' },
+    { name: '更新日志', icon: '◷', path: '/changelog' },
   ] })
   return groups
 })

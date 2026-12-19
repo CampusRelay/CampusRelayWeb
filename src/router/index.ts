@@ -20,6 +20,7 @@ const router = createRouter({
         { path: 'message-center', name: 'message-center', component: () => import('../views/MessageCenter.vue'), meta: { title: '消息中心' } },
         { path: 'member-manage', name: 'member-manage', component: () => import('../views/MemberManage.vue'), meta: { title: '成员管理', schoolAdminOnly: true } },
         { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { title: '系统设置' } },
+        { path: 'changelog', name: 'changelog', component: () => import('../views/ChangelogView.vue'), meta: { title: '更新日志' } },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/message-center' },
