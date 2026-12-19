@@ -47,11 +47,13 @@ function isText(prop) { return prop === 'color' || prop === 'fill' || prop === '
 function isBorder(prop) { return prop.includes('border') || prop.includes('outline') || prop.includes('column-rule') }
 function mapColor(r, g, b, prop, alpha) {
   const [h, s, l] = rgbToHsl(r, g, b)
+  const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255
+  const neutral = chroma < 0.055
   if (alpha === 0) return toCss([r, g, b], alpha)
   let H = h, S = s, L = l
   if (isText(prop)) {
     if (l < 0.42) { S = Math.min(s, 0.22); L = 0.9 }
-    else if (s < 0.16) { L = l > 0.78 ? 0.92 : l > 0.5 ? 0.76 : 0.86 }
+    else if (neutral || s < 0.16) { L = l > 0.78 ? 0.92 : l > 0.5 ? 0.76 : 0.86 }
     else { S = Math.min(0.9, Math.max(s, 0.55)); L = clamp(l + 0.12, 0.62, 0.84) }
   } else if (isBorder(prop)) {
     if (l > 0.72) { S = Math.min(s, 0.35); L = 0.27 }
@@ -59,7 +61,7 @@ function mapColor(r, g, b, prop, alpha) {
     else { L = clamp(l, 0.34, 0.5) }
   } else if (prop.startsWith('background') || prop === 'fill' || prop === 'stroke') {
     if (l >= 0.8) {
-      if (s < 0.12) L = l >= 0.985 ? 0.155 : l >= 0.95 ? 0.115 : 0.1
+      if (neutral) { H = 220 / 360; S = 0.18; L = l >= 0.995 ? 0.16 : l >= 0.95 ? 0.105 : 0.13 }
       else { S = clamp(s, 0.22, 0.45); L = clamp(l - 0.76, 0.14, 0.22) }
     } else if (s >= 0.25) { S = Math.min(0.86, Math.max(s, 0.55)); L = clamp(l + 0.04, 0.48, 0.63) }
     else L = Math.min(l, 0.26)
