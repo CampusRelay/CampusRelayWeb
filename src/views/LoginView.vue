@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../stores/auth'
 import { notify } from '../composables/useToast'
+import TurnstileWidget from '../components/TurnstileWidget.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,6 +14,17 @@ const password = ref('')
 const submitting = ref(false)
 const errorMessage = ref('')
 const serviceState = ref<'checking' | 'online' | 'offline'>('checking')
+const turnstileRef = ref<InstanceType<typeof TurnstileWidget> | null>(null)
+const turnstileToken = ref('')
+
+function resetTurnstile() {
+  turnstileToken.value = ''
+  turnstileRef.value?.reset()
+}
+function onTurnstileError() {
+  turnstileToken.value = ''
+  errorMessage.value = '人机验证加载失败，请检查网络后刷新页面重试。'
+}
 
 onMounted(async () => {
   try {
@@ -28,13 +40,15 @@ async function submit() {
     errorMessage.value = '请输入账号和密码。'
     return
   }
+  if (!turnstileToken.value) { errorMessage.value = '请先完成人机验证。'; return }
   submitting.value = true
   try {
-    await auth.login(username.value.trim(), password.value)
+    await auth.login(username.value.trim(), password.value, turnstileToken.value)
     notify('登录成功，欢迎回来')
     const target = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/message-center'
     await router.replace(target)
   } catch (error) {
+    resetTurnstile()
     if (error instanceof ApiError && error.status === 401) errorMessage.value = '账号或密码不正确。'
     else if (error instanceof ApiError && error.status === 403) errorMessage.value = '账号尚未加入可用学校，请联系学校或服务器管理员。'
     else errorMessage.value = error instanceof Error ? error.message : '登录失败，请稍后重试。'
@@ -70,6 +84,7 @@ async function submit() {
           <label class="ui-field"><span>密码</span>
             <input v-model="password" type="password" autocomplete="current-password" maxlength="256" placeholder="请输入密码" />
           </label>
+          <TurnstileWidget ref="turnstileRef" action="login" @verified="turnstileToken = $event" @expired="turnstileToken = ''" @error="onTurnstileError" />
           <button class="ui-btn ui-btn-primary auth-submit" type="submit" :disabled="submitting">{{ submitting ? '正在登录…' : '登录' }}</button>
         </form>
         <div class="auth-card-foot">还没有账号？<router-link to="/register">教师 / 学校注册</router-link></div>

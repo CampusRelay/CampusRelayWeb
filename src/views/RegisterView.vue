@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '../api/client'
 import { getRegistrationStatus, getSchoolRegistrationStatus, registerSchool, registerTeacher } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
+import TurnstileWidget from '../components/TurnstileWidget.vue'
 
 type RegisterMode = 'teacher' | 'school'
 type ResultStatus = 'pending' | 'auto_approved' | 'approved' | 'rejected'
@@ -23,8 +24,21 @@ const submitting = ref(false)
 const checking = ref(false)
 const errorMessage = ref('')
 const result = ref<RegisterResult | null>(null)
+const teacherTurnstileRef = ref<InstanceType<typeof TurnstileWidget> | null>(null)
+const schoolTurnstileRef = ref<InstanceType<typeof TurnstileWidget> | null>(null)
+const turnstileToken = ref('')
 
-watch(mode, () => { errorMessage.value = '' })
+watch(mode, () => { errorMessage.value = ''; turnstileToken.value = '' })
+
+function resetTurnstile() {
+  turnstileToken.value = ''
+  if (mode.value === 'teacher') teacherTurnstileRef.value?.reset()
+  else schoolTurnstileRef.value?.reset()
+}
+function onTurnstileError() {
+  turnstileToken.value = ''
+  errorMessage.value = '人机验证加载失败，请检查网络后刷新页面重试。'
+}
 
 function validateTeacher(): string {
   if (!teacherForm.school_code.trim()) return '请输入学校提供的学校注册码。'
@@ -50,6 +64,7 @@ async function submitTeacher() {
   if (submitting.value) return
   errorMessage.value = validateTeacher()
   if (errorMessage.value) return
+  if (!turnstileToken.value) { errorMessage.value = '请先完成人机验证。'; return }
   submitting.value = true
   try {
     const data = await registerTeacher({
@@ -57,10 +72,11 @@ async function submitTeacher() {
       username: teacherForm.username.trim(),
       display_name: teacherForm.display_name.trim(),
       password: teacherForm.password,
+      turnstile_token: turnstileToken.value,
     })
     result.value = { kind: 'teacher', requestId: data.request_id, status: data.status, message: data.message, schoolName: data.school_name }
     notify(data.status === 'auto_approved' ? '注册成功，账号已激活' : '申请已提交，等待审核')
-  } catch (error) { errorMessage.value = readableError(error, '提交失败，请稍后重试。') }
+  } catch (error) { resetTurnstile(); errorMessage.value = readableError(error, '提交失败，请稍后重试。') }
   finally { submitting.value = false }
 }
 
@@ -68,6 +84,7 @@ async function submitSchool() {
   if (submitting.value) return
   errorMessage.value = validateSchool()
   if (errorMessage.value) return
+  if (!turnstileToken.value) { errorMessage.value = '请先完成人机验证。'; return }
   submitting.value = true
   try {
     const data = await registerSchool({
@@ -78,10 +95,11 @@ async function submitSchool() {
       username: schoolForm.username.trim(),
       display_name: schoolForm.display_name.trim(),
       password: schoolForm.password,
+      turnstile_token: turnstileToken.value,
     })
     result.value = { kind: 'school', requestId: data.request_id, status: data.status, message: data.message, schoolName: data.school_name }
     notify('学校注册申请已提交，等待服务器管理员审核')
-  } catch (error) { errorMessage.value = readableError(error, '提交失败，请稍后重试。') }
+  } catch (error) { resetTurnstile(); errorMessage.value = readableError(error, '提交失败，请稍后重试。') }
   finally { submitting.value = false }
 }
 
@@ -107,7 +125,7 @@ async function refreshStatus() {
   finally { checking.value = false }
 }
 
-function resetResult() { result.value = null; errorMessage.value = '' }
+function resetResult() { result.value = null; errorMessage.value = ''; turnstileToken.value = '' }
 
 const resultTitle = computed(() => {
   const value = result.value
@@ -175,6 +193,7 @@ const canLogin = computed(() => result.value !== null && ['auto_approved', 'appr
               <label class="ui-field"><span>确认密码</span><input v-model="teacherForm.confirm" type="password" autocomplete="new-password" maxlength="256" placeholder="再次输入密码" /></label>
             </div>
             <p class="form-hint">每校每日前 10 个符合条件的教师注册会自动激活，其余申请由管理员审核。</p>
+            <TurnstileWidget ref="teacherTurnstileRef" action="register_teacher" @verified="turnstileToken = $event" @expired="turnstileToken = ''" @error="onTurnstileError" />
             <button class="ui-btn ui-btn-primary auth-submit" type="submit" :disabled="submitting">{{ submitting ? '正在提交…' : '提交教师注册' }}</button>
           </form>
 
@@ -198,6 +217,7 @@ const canLogin = computed(() => result.value !== null && ['auto_approved', 'appr
               <label class="ui-field"><span>确认密码</span><input v-model="schoolForm.confirm" type="password" autocomplete="new-password" maxlength="256" placeholder="再次输入密码" /></label>
             </div>
             <p class="form-hint">提交申请不会立即创建学校或账号；服务器管理员审核通过后才会生效。学校注册码由系统在审核通过时生成。</p>
+            <TurnstileWidget ref="schoolTurnstileRef" action="register_school" @verified="turnstileToken = $event" @expired="turnstileToken = ''" @error="onTurnstileError" />
             <button class="ui-btn ui-btn-primary auth-submit" type="submit" :disabled="submitting">{{ submitting ? '正在提交…' : '提交学校注册申请' }}</button>
           </form>
           <div class="auth-card-foot">已有账号？<router-link to="/login">返回登录</router-link></div>

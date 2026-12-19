@@ -43,10 +43,10 @@ export function ensureSession(): Promise<void> {
   return pending
 }
 
-export async function login(username: string, password: string): Promise<void> {
+export async function login(username: string, password: string, turnstileToken: string): Promise<void> {
   const result = await apiRequest<{ session_token?: string }>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, turnstile_token: turnstileToken }),
   })
   if (result.session_token) {
     try { sessionStorage.setItem('campusrelay_session_token', result.session_token) } catch { /* Cookie 仍可兜底 */ }

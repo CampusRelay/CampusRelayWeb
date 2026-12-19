@@ -20,7 +20,7 @@ export interface RegistrationStart {
   user_id: number | null
   school_name: string
 }
-export function registerTeacher(data: { school_code: string; username: string; display_name: string; password: string }) {
+export function registerTeacher(data: { school_code: string; username: string; display_name: string; password: string; turnstile_token: string }) {
   return apiRequest<RegistrationStart>('/auth/register', { method: 'POST', body: JSON.stringify(data) })
 }
 export function getRegistrationStatus(requestId: string) {
@@ -32,7 +32,7 @@ export interface SchoolRegistrationStart {
   school_name: string
   message: string
 }
-export function registerSchool(data: { school_name: string; address: string; contact: string; phone: string; username: string; display_name: string; password: string }) {
+export function registerSchool(data: { school_name: string; address: string; contact: string; phone: string; username: string; display_name: string; password: string; turnstile_token: string }) {
   return apiRequest<SchoolRegistrationStart>('/auth/school-register', { method: 'POST', body: JSON.stringify(data) })
 }
 export interface SchoolRegistrationStatus {
