@@ -69,21 +69,6 @@ export interface TeacherRegistration {
   review_note: string | null
   user_id: number | null
 }
-export interface ClassroomCreationRequest {
-  request_id: string
-  school_id: number
-  school_name: string
-  user_id: number
-  display_name: string
-  class_name: string
-  status: RequestStatus
-  request_date: string
-  created_at: string
-  reviewed_at: string | null
-  review_note: string | null
-  classroom_id: number | null
-}
-
 export async function listTeacherRegistrations(status = 'pending') {
   return apiRequest<{ total: number; registrations: TeacherRegistration[] }>(
     `/platform/teacher-registrations?status=${status}&limit=200`,
@@ -97,20 +82,6 @@ export function rejectTeacherRegistration(id: string, reason: string) {
     method: 'POST', body: JSON.stringify({ reason }),
   })
 }
-export async function listClassroomCreationRequests(status = 'pending') {
-  return apiRequest<{ total: number; requests: ClassroomCreationRequest[] }>(
-    `/platform/classroom-creation-requests?status=${status}&limit=200`,
-  )
-}
-export function approveClassroomCreation(id: string) {
-  return apiRequest(`/platform/classroom-creation-requests/${encodeURIComponent(id)}/approve`, { method: 'POST' })
-}
-export function rejectClassroomCreation(id: string, reason: string) {
-  return apiRequest(`/platform/classroom-creation-requests/${encodeURIComponent(id)}/reject`, {
-    method: 'POST', body: JSON.stringify({ reason }),
-  })
-}
-
 export interface SchoolRegistrationRequest extends SchoolRegistrationStatus {
   reviewed_by_user_id: number | null
 }
@@ -131,8 +102,8 @@ export interface Classroom { id: number; name: string; code: string; grade: stri
 export function listClassrooms(includeInactive = false) {
   return apiRequest<{ total: number; classrooms: Classroom[] }>(`/school/classrooms?include_inactive=${includeInactive}`)
 }
-export function createClassroomRequest(class_name: string) {
-  return apiRequest<{ status: RequestStatus; request_id: string; classroom_id: number | null; message: string }>('/school/classrooms', {
+export function createClassroom(class_name: string) {
+  return apiRequest<{ status: string; classroom_id: number; message: string }>('/school/classrooms', {
     method: 'POST', body: JSON.stringify({ class_name }),
   })
 }
@@ -228,4 +199,31 @@ export function addPlatformAdmin(data: { username: string; display_name?: string
 }
 export function removePlatformAdmin(userId: number) {
   return apiRequest(`/platform/admins/${userId}`, { method: 'DELETE' })
+}
+
+/* ---------- 学校管理员（最高管理员 / 服务器管理员可管理） ---------- */
+export interface SchoolAdmin {
+  membership_id: number
+  user_id: number
+  username: string
+  display_name: string
+  user_status: string
+  school_id: number
+  school_name: string
+  school_code: string
+  school_status: string
+  role: string
+  joined_at: string
+}
+export function listSchoolAdmins() {
+  return apiRequest<{ status: string; total: number; admins: SchoolAdmin[] }>('/platform/school-admins')
+}
+export function addSchoolAdmin(data: { school_id: number; username: string; display_name?: string; password?: string }) {
+  return apiRequest<{ status: string; message: string; admin: SchoolAdmin; created: boolean }>('/platform/school-admins', { method: 'POST', body: JSON.stringify(data) })
+}
+export function updateSchoolAdmin(membershipId: number, data: { username?: string; display_name?: string; password?: string }) {
+  return apiRequest<{ status: string; message: string; admin: SchoolAdmin }>(`/platform/school-admins/${membershipId}`, { method: 'PATCH', body: JSON.stringify(data) })
+}
+export function removeSchoolAdmin(membershipId: number) {
+  return apiRequest(`/platform/school-admins/${membershipId}`, { method: 'DELETE' })
 }

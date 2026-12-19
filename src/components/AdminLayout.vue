@@ -26,6 +26,7 @@ const navGroups = computed<NavGroup[]>(() => {
     groups.push({ label: '平台管理', items: [
       { name: '总览', icon: '◫', path: '/dashboard' },
       { name: '学校管理', icon: '▤', path: '/school-manage' },
+      { name: '学校管理员', icon: '♛', path: '/school-admins' },
       { name: '审核中心', icon: '✓', path: '/review-center' },
       { name: '账号管理', icon: '♙', path: '/user-manage' },
       ...(isSuper.value ? [{ name: '服务器管理员', icon: '★', path: '/server-admins' }] : []),

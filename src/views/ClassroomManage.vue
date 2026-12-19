@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useAuth } from '../stores/auth'
-import { createClassroomRequest, deactivateClassroom, listClassrooms, updateClassroom } from '../api/campusrelay'
+import { createClassroom, deactivateClassroom, listClassrooms, updateClassroom } from '../api/campusrelay'
 import type { Classroom } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
 import AppModal from '../components/AppModal.vue'
@@ -55,9 +55,8 @@ async function save() {
       notify('班级信息已更新')
       editorOpen.value = false; await load()
     } else {
-      const data = await createClassroomRequest(name)
-      if (data.status === 'auto_approved') notify('班级已创建，当前账号已加入该班级')
-      else notify(data.message || '申请已提交，等待服务器管理员审核', 'info')
+      const data = await createClassroom(name)
+      notify(data.message || '班级已创建')
       editorOpen.value = false; await load()
     }
   } catch (error) { formError.value = error instanceof Error ? error.message : '保存班级失败' }
@@ -110,11 +109,11 @@ async function copyCode(code: string) {
       </section>
     </template>
 
-    <AppModal v-if="editorOpen" :title="editingId !== null ? '编辑班级' : '新建班级'" :subtitle="editingId !== null ? editingName : '今日自动名额未用完时会立即创建；否则进入审核中心。'" @close="editorOpen = false">
+    <AppModal v-if="editorOpen" :title="editingId !== null ? '编辑班级' : '新建班级'" :subtitle="editingId !== null ? editingName : '创建后立即生效，可继续在班级列表中编辑或停用。'" @close="editorOpen = false">
       <div v-if="formError" class="ui-alert error">{{ formError }}</div>
       <label class="ui-field"><span>班级名称</span><input v-model="form.name" maxlength="80" placeholder="例如：高一（1）班" @keyup.enter="save" /></label>
       <label v-if="editingId !== null" class="ui-field"><span>年级（可选）</span><input v-model="form.grade" maxlength="50" placeholder="例如：高一" /></label>
-      <template #footer><button class="ui-btn" type="button" :disabled="saving" @click="editorOpen = false">取消</button><button class="ui-btn ui-btn-primary" type="button" :disabled="saving" @click="save">{{ saving ? '正在保存…' : editingId !== null ? '保存修改' : '提交创建' }}</button></template>
+      <template #footer><button class="ui-btn" type="button" :disabled="saving" @click="editorOpen = false">取消</button><button class="ui-btn ui-btn-primary" type="button" :disabled="saving" @click="save">{{ saving ? '正在保存…' : editingId !== null ? '保存修改' : '创建班级' }}</button></template>
     </AppModal>
     <ConfirmModal :open="!!deactivateTarget" title="停用这个班级？" :message="`停用「${deactivateTarget?.name || ''}」后，它不会再出现在可发送消息和绑定设备的班级中。已经存在的历史消息和成员记录会保留。`" confirm-text="确认停用" danger :loading="acting" @confirm="confirmDeactivate" @cancel="deactivateTarget = null" />
   </div>

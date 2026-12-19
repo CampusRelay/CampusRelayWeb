@@ -3,15 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import { loadSchools, schoolStats } from '../stores/schools'
-import { listClassrooms, listClassroomCreationRequests, listDevices, listPlatformUsers, listSchoolRegistrationRequests, listTeacherRegistrations } from '../api/campusrelay'
-import type { Classroom, Device, ClassroomCreationRequest, SchoolRegistrationRequest, TeacherRegistration } from '../api/campusrelay'
+import { listClassrooms, listDevices, listPlatformUsers, listSchoolRegistrationRequests, listTeacherRegistrations } from '../api/campusrelay'
+import type { Classroom, Device, SchoolRegistrationRequest, TeacherRegistration } from '../api/campusrelay'
 
 const router = useRouter()
 const auth = useAuth()
 const loading = ref(true)
 const loadError = ref('')
 const registrations = ref<TeacherRegistration[]>([])
-const classroomRequests = ref<ClassroomCreationRequest[]>([])
 const schoolRegistrations = ref<SchoolRegistrationRequest[]>([])
 const userTotal = ref(0)
 const classrooms = ref<Classroom[]>([])
@@ -26,15 +25,14 @@ const isPlatform = computed(() => auth.isPlatformAdmin.value)
 const activeSchool = computed(() => auth.activeSchool.value)
 const pending = computed(() => [
   ...registrations.value.map((item) => ({ id: `t-${item.request_id}`, kind: '教师注册', title: item.display_name, meta: `${item.school_name} · @${item.username}`, time: item.created_at })),
-  ...classroomRequests.value.map((item) => ({ id: `c-${item.request_id}`, kind: '班级创建', title: item.class_name, meta: `${item.school_name} · ${item.display_name}`, time: item.created_at })),
   ...schoolRegistrations.value.map((item) => ({ id: `s-${item.request_id}`, kind: '学校注册', title: item.school_name, meta: `申请人 ${item.display_name} · @${item.username}`, time: item.created_at })),
 ].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).slice(0, 6))
-const pendingTotal = computed(() => registrations.value.length + classroomRequests.value.length + schoolRegistrations.value.length)
+const pendingTotal = computed(() => registrations.value.length + schoolRegistrations.value.length)
 
 const quickLinks = computed(() => {
   if (isPlatform.value) return [
     { title: '学校管理', note: '创建与维护学校信息', icon: '▤', tone: 'purple', to: '/school-manage' },
-    { title: '审核中心', note: '处理教师、班级与学校注册申请', icon: '✓', tone: 'orange', to: '/review-center' },
+    { title: '审核中心', note: '处理教师与学校注册申请', icon: '✓', tone: 'orange', to: '/review-center' },
     auth.isSuperAdmin.value
       ? { title: '服务器管理员', note: '添加或移除服务器管理员', icon: '★', tone: 'blue', to: '/server-admins' }
       : { title: '账号管理', note: '查看账号与所属学校', icon: '♙', tone: 'blue', to: '/user-manage' },
@@ -56,14 +54,13 @@ async function load() {
   loadError.value = ''
   try {
     if (isPlatform.value) {
-      const [schoolResult, regResult, reqResult, schoolRegResult, usersResult] = await Promise.allSettled([
-        loadSchools(true), listTeacherRegistrations('pending'), listClassroomCreationRequests('pending'), listSchoolRegistrationRequests('pending'), listPlatformUsers(),
+      const [schoolResult, regResult, schoolRegResult, usersResult] = await Promise.allSettled([
+        loadSchools(true), listTeacherRegistrations('pending'), listSchoolRegistrationRequests('pending'), listPlatformUsers(),
       ])
       if (regResult.status === 'fulfilled') registrations.value = regResult.value.registrations
-      if (reqResult.status === 'fulfilled') classroomRequests.value = reqResult.value.requests
       if (schoolRegResult.status === 'fulfilled') schoolRegistrations.value = schoolRegResult.value.requests
       if (usersResult.status === 'fulfilled') userTotal.value = usersResult.value.total
-      const rejection = [schoolResult, regResult, reqResult, schoolRegResult, usersResult].find((item) => item.status === 'rejected')
+      const rejection = [schoolResult, regResult, schoolRegResult, usersResult].find((item) => item.status === 'rejected')
       if (rejection?.status === 'rejected') throw rejection.reason
     }
     if (activeSchool.value) {
@@ -105,7 +102,7 @@ watch(() => [auth.activeSchool.value?.school_id, auth.isPlatformAdmin.value], lo
       <article class="stat-card"><div class="stat-top"><span>学校总数</span><span class="stat-icon purple">▤</span></div><strong>{{ schoolStats.total }}</strong><small>已接入平台的学校</small></article>
       <article class="stat-card"><div class="stat-top"><span>正常运行的学校</span><span class="stat-icon green">✓</span></div><strong>{{ schoolStats.active }}</strong><small>可用于教学管理</small></article>
       <article class="stat-card"><div class="stat-top"><span>平台账号</span><span class="stat-icon blue">♙</span></div><strong>{{ userTotal }}</strong><small>当前账号总数</small></article>
-      <article class="stat-card"><div class="stat-top"><span>待审核事项</span><span class="stat-icon orange">◷</span></div><strong>{{ pendingTotal }}</strong><small>教师、班级与学校注册申请</small></article>
+      <article class="stat-card"><div class="stat-top"><span>待审核事项</span><span class="stat-icon orange">◷</span></div><strong>{{ pendingTotal }}</strong><small>教师与学校注册申请</small></article>
     </section>
 
     <section v-else class="stats-grid">
@@ -123,14 +120,14 @@ watch(() => [auth.activeSchool.value?.school_id, auth.isPlatformAdmin.value], lo
           <span v-else class="muted-label">{{ classrooms.length }} 个班级</span>
         </div>
         <div v-if="loading" class="compact-empty">正在加载数据…</div>
-        <div v-else-if="isPlatform && !pending.length" class="compact-empty"><strong>目前没有待审核事项</strong><span>新的教师、班级或学校注册申请会出现在这里。</span></div>
+        <div v-else-if="isPlatform && !pending.length" class="compact-empty"><strong>目前没有待审核事项</strong><span>新的教师或学校注册申请会出现在这里。</span></div>
         <div v-else-if="isPlatform" class="activity-list">
           <div v-for="item in pending" :key="item.id" class="activity-item">
             <span class="activity-marker" :class="item.kind === '教师注册' ? 'purple-marker' : item.kind === '学校注册' ? 'orange-marker' : 'blue-marker'"></span>
             <div><strong>{{ item.kind }} · {{ item.title }}</strong><p>{{ item.meta }}</p></div><time>{{ fmt(item.time) }}</time>
           </div>
         </div>
-        <div v-else-if="!classrooms.length" class="compact-empty"><strong>还没有班级</strong><span>前往班级管理创建或申请你的第一个班级。</span></div>
+        <div v-else-if="!classrooms.length" class="compact-empty"><strong>还没有班级</strong><span>前往班级管理创建你的第一个班级。</span></div>
         <div v-else class="activity-list">
           <div v-for="item in classrooms.slice(0, 5)" :key="item.id" class="activity-item">
             <span class="activity-marker green-marker"></span><div><strong>{{ item.name }}</strong><p>{{ item.grade || '未设置年级' }} · {{ item.status === 'active' ? '正常' : '已停用' }}</p></div><time>{{ fmt(item.created_at) }}</time>

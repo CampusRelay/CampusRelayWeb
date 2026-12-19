@@ -12,6 +12,7 @@ const router = createRouter({
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '总览' } },
         { path: 'school-manage', name: 'school-manage', component: () => import('../views/SchoolManage.vue'), meta: { title: '学校管理', platformOnly: true } },
+        { path: 'school-admins', name: 'school-admins', component: () => import('../views/SchoolAdmins.vue'), meta: { title: '学校管理员', platformOnly: true } },
         { path: 'server-admins', name: 'server-admins', component: () => import('../views/ServerAdmins.vue'), meta: { title: '服务器管理员', superOnly: true } },
         { path: 'review-center', name: 'review-center', component: () => import('../views/ReviewCenter.vue'), meta: { title: '审核中心', platformOnly: true } },
         { path: 'user-manage', name: 'user-manage', component: () => import('../views/UserManage.vue'), meta: { title: '账号管理', platformOnly: true } },
