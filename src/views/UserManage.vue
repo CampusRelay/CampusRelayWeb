@@ -52,7 +52,7 @@ async function confirmToggle() {
     <section class="content-card management-card">
       <div class="list-heading">
         <div><h3>平台账号</h3><p>当前结果 {{ users.length }} 个账号</p></div>
-        <form class="inline-search" @submit.prevent="load"><select v-model="category" class="filter-select" aria-label="按账号类别筛选" title="三个分类不含最高管理员" @change="load"><option v-for="option in categoryOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><label class="search-box"><span>⌕</span><input v-model="query" placeholder="搜索姓名或登录账号" /></label><button class="ui-btn" type="submit" :disabled="loading">搜索</button></form>
+        <form class="inline-search" @submit.prevent="load"><select v-model="category" class="filter-select" aria-label="按账号类别筛选" title="三个分类不含学校 owner 和最高管理员" @change="load"><option v-for="option in categoryOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><label class="search-box"><span>⌕</span><input v-model="query" placeholder="搜索姓名或登录账号" /></label><button class="ui-btn" type="submit" :disabled="loading">搜索</button></form>
       </div>
       <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="load">重试</button></div>
       <div class="table-scroll">
