@@ -10,7 +10,7 @@ const health = ref<'checking' | 'ok' | 'error'>('checking')
 const database = ref<'checking' | 'ok' | 'error'>('checking')
 const switchingId = ref<number | null>(null)
 const loggingOut = ref(false)
-const roleLabels: Record<string, string> = { owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生', parent: '家长' }
+const roleLabels: Record<string, string> = { owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生' }
 const identityLabel = computed(() => auth.isSuperAdmin.value ? '最高管理员' : auth.isPlatformAdmin.value ? '服务器管理员' : '普通用户')
 const activeRole = computed(() => {
   if (auth.isSuperAdmin.value) return '最高管理员'

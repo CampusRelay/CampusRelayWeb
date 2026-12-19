@@ -43,9 +43,6 @@ const navGroups = computed<NavGroup[]>(() => {
     if (isPlatform.value || ['owner', 'admin', 'teacher'].includes(activeSchool.value.role)) {
       items.push({ name: '消息中心', icon: '✉', path: '/message-center' })
     }
-    if (isPlatform.value || ['owner', 'admin'].includes(activeSchool.value.role)) {
-      items.push({ name: '成员管理', icon: '♧', path: '/member-manage' })
-    }
     if (items.length) groups.push({ label: activeSchool.value.school_name, items })
   }
   groups.push({ label: '个人', items: [
@@ -71,7 +68,7 @@ const roleText = computed(() => {
     return activeSchool.value ? `${label} · 学校视图` : label
   }
   const role = activeSchool.value?.role || ''
-  return ({ owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生', parent: '家长' } as Record<string, string>)[role] || '学校成员'
+  return ({ owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生' } as Record<string, string>)[role] || '学校成员'
 })
 
 const avatarText = computed(() => (auth.user.value?.display_name || auth.user.value?.username || 'C').slice(0, 1).toUpperCase())

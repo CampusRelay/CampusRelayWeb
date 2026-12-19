@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -11,8 +11,7 @@ const descriptions: Record<string, string> = {
   班级管理: '查看和管理学校下属的班级。',
   设备管理: '管理已接入平台的设备。',
   消息中心: '查看平台消息与发送记录。',
-  成员管理: '管理平台中的用户与成员。',
-  系统设置: '配置平台的基础信息与系统选项。',
+   系统设置: '配置平台的基础信息与系统选项。',
 }
 
 const description = computed(() => descriptions[title.value] || '')

@@ -125,7 +125,7 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
           <div class="form-actions"><span class="form-hint">将发送到：{{ selectedClassroom?.name || '未选择班级' }}</span><button class="ui-btn ui-btn-primary" type="button" :disabled="sending || !selectedId" @click="openConfirm">发送消息</button></div>
         </section>
         <section class="content-card management-card">
-          <div class="list-heading"><div><h3>消息记录</h3><p>{{ selectedClassroom?.name || '所选班级' }} · 最近 {{ messages.length }} 条</p></div><button class="ui-btn ui-btn-sm" type="button" :disabled="loadingMessages || !selectedId" @click="loadMessages">{{ loadingMessages ? '加载中…' : '刷新' }}</button></div>
+          <div class="list-heading"><div><h3>消息记录</h3><p>{{ selectedClassroom?.name || '所选班级' }} · 最近 {{ messages.length }} 条 · 超过 45 天自动清理</p></div><button class="ui-btn ui-btn-sm" type="button" :disabled="loadingMessages || !selectedId" @click="loadMessages">{{ loadingMessages ? '加载中…' : '刷新' }}</button></div>
           <div v-if="loadingMessages && !messages.length" class="table-empty">正在加载消息…</div>
           <div v-else-if="!messages.length" class="table-empty">这个班级还没有发送过消息。</div>
           <div v-else class="message-list">

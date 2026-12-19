@@ -1,21 +1,28 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { listPlatformUsers, updatePlatformUserStatus } from '../api/campusrelay'
-import type { PlatformUser } from '../api/campusrelay'
+import type { PlatformUser, PlatformUserCategory } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
 import ConfirmModal from '../components/ConfirmModal.vue'
 
 const users = ref<PlatformUser[]>([])
 const query = ref('')
+const category = ref<PlatformUserCategory>('all')
+const categoryOptions: { value: PlatformUserCategory; label: string }[] = [
+  { value: 'all', label: '全部账号' },
+  { value: 'server_admin', label: '服务器管理员' },
+  { value: 'school_admin', label: '学校管理员' },
+  { value: 'ordinary', label: '普通用户' },
+]
 const loading = ref(false)
 const loadError = ref('')
 const target = ref<PlatformUser | null>(null)
 const acting = ref(false)
-const roleLabels: Record<string, string> = { owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生', parent: '家长' }
+const roleLabels: Record<string, string> = { owner: '学校管理员', admin: '学校管理员', teacher: '教师', student: '学生' }
 
 async function load() {
   loading.value = true; loadError.value = ''
-  try { users.value = (await listPlatformUsers(query.value.trim())).users }
+  try { users.value = (await listPlatformUsers(query.value.trim(), category.value)).users }
   catch (error) { loadError.value = error instanceof Error ? error.message : '加载账号失败' }
   finally { loading.value = false }
 }
@@ -45,7 +52,7 @@ async function confirmToggle() {
     <section class="content-card management-card">
       <div class="list-heading">
         <div><h3>平台账号</h3><p>当前结果 {{ users.length }} 个账号</p></div>
-        <form class="inline-search" @submit.prevent="load"><label class="search-box"><span>⌕</span><input v-model="query" placeholder="搜索姓名或登录账号" /></label><button class="ui-btn" type="submit" :disabled="loading">搜索</button></form>
+        <form class="inline-search" @submit.prevent="load"><select v-model="category" class="filter-select" aria-label="按账号类别筛选" title="三个分类不含最高管理员" @change="load"><option v-for="option in categoryOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><label class="search-box"><span>⌕</span><input v-model="query" placeholder="搜索姓名或登录账号" /></label><button class="ui-btn" type="submit" :disabled="loading">搜索</button></form>
       </div>
       <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="load">重试</button></div>
       <div class="table-scroll">

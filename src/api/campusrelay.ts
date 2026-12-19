@@ -125,35 +125,7 @@ export function deactivateClassroom(id: number) {
 export function deleteClassroom(id: number) {
   return apiRequest<{ status: string; message: string; unbound_devices: number }>(`/school/classrooms/${id}/delete`, { method: 'POST' })
 }
-export interface SchoolMember { user_id: number; username: string; display_name: string; role: string; status: string; joined_at: string }
-export function listSchoolMembers(status = 'active') {
-  return apiRequest<{ total: number; members: SchoolMember[] }>(`/school/members?status=${status}`)
-}
-export interface ClassroomMember { user_id: number; username: string; display_name: string; role: string; status: string; joined_at: string }
-export function listClassroomMembers(classroomId: number) {
-  return apiRequest<{ total: number; members: ClassroomMember[] }>(`/school/classrooms/${classroomId}/members`)
-}
-export function addClassroomMember(classroomId: number, data: { user_id: number; role: string }) {
-  return apiRequest(`/school/classrooms/${classroomId}/members`, { method: 'POST', body: JSON.stringify(data) })
-}
-export function updateClassroomMember(classroomId: number, userId: number, data: { role?: string; status?: string }) {
-  return apiRequest(`/school/classrooms/${classroomId}/members/${userId}`, { method: 'PATCH', body: JSON.stringify(data) })
-}
-export function removeClassroomMember(classroomId: number, userId: number) {
-  return apiRequest(`/school/classrooms/${classroomId}/members/${userId}`, { method: 'DELETE' })
-}
-export interface JoinRequest {
-  request_id: string; user_id: number; username: string; display_name: string; requested_role: string;
-  request_status: string; created_at: string; reviewed_at: string | null; review_note: string | null
-}
-export function listClassroomJoinRequests(classroomId: number, status = 'pending') {
-  return apiRequest<{ total: number; requests: JoinRequest[] }>(`/school/classrooms/${classroomId}/join-requests?status_filter=${status}`)
-}
-export function reviewClassroomJoinRequest(classroomId: number, requestId: string, decision: 'approved' | 'rejected', review_note?: string) {
-  return apiRequest(`/school/classrooms/${classroomId}/join-requests/${encodeURIComponent(requestId)}/review`, {
-    method: 'POST', body: JSON.stringify({ decision, review_note: review_note || null }),
-  })
-}
+
 
 /* ---------- 设备 ---------- */
 export interface Device {
@@ -192,8 +164,9 @@ export interface PlatformUser {
   id: number; username: string; display_name: string; status: string; is_platform_admin: boolean; is_super_admin: boolean; created_at: string;
   memberships: { school_id: number; school_name: string; role: string; status: string }[]
 }
-export function listPlatformUsers(query = '') {
-  return apiRequest<{ total: number; users: PlatformUser[] }>(`/platform/users?query=${encodeURIComponent(query)}&limit=200`)
+export type PlatformUserCategory = 'all' | 'server_admin' | 'school_admin' | 'ordinary'
+export function listPlatformUsers(query = '', category: PlatformUserCategory = 'all') {
+  return apiRequest<{ total: number; users: PlatformUser[] }>(`/platform/users?query=${encodeURIComponent(query)}&category=${category}&limit=200`)
 }
 export function updatePlatformUserStatus(userId: number, status: 'active' | 'inactive') {
   return apiRequest(`/platform/users/${userId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) })
