@@ -2,7 +2,7 @@ import { apiRequest } from './client'
 
 /* ---------- 认证与学校 ---------- */
 export interface AuthUser { user_id: number; username: string; display_name: string }
-export interface SchoolChoice { school_id: number; school_name: string; role: string }
+export interface SchoolChoice { school_id: number; school_name: string; school_code: string; role: string }
 export interface SessionInfo {
   user: AuthUser
   schools: SchoolChoice[]
@@ -26,13 +26,20 @@ export function registerTeacher(data: { school_code: string; username: string; d
 export function getRegistrationStatus(requestId: string) {
   return apiRequest<{ status: 'pending' | 'auto_approved' | 'approved' | 'rejected'; request_id: string; username: string; reviewed_at: string | null }>(`/auth/registration-status/${encodeURIComponent(requestId)}`)
 }
+export interface RegistrationRegion {
+  code: string; name: string; cityCode: string; provinceCode: string; province: string; city: string; zipCode: string
+}
+export function listRegistrationRegions() {
+  return apiRequest<{ status: string; regions: RegistrationRegion[] }>('/auth/registration-regions')
+}
 export interface SchoolRegistrationStart {
   status: 'pending'
   request_id: string
   school_name: string
+  postcode: string
   message: string
 }
-export function registerSchool(data: { school_name: string; address: string; contact: string; phone: string; username: string; display_name: string; password: string; turnstile_token: string }) {
+export function registerSchool(data: { school_name: string; district_code: string; address: string; contact: string; phone: string; username: string; display_name: string; password: string; turnstile_token: string }) {
   return apiRequest<SchoolRegistrationStart>('/auth/school-register', { method: 'POST', body: JSON.stringify(data) })
 }
 export interface SchoolRegistrationStatus {
@@ -43,6 +50,8 @@ export interface SchoolRegistrationStatus {
   phone: string
   username: string
   display_name: string
+  district_code: string | null
+  postcode: string | null
   status: 'pending' | 'approved' | 'rejected'
   created_at: string
   reviewed_at: string | null

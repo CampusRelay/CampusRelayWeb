@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ApiError } from '../api/client'
-import { getRegistrationStatus, getSchoolRegistrationStatus, registerSchool, registerTeacher } from '../api/campusrelay'
+import { getRegistrationStatus, getSchoolRegistrationStatus, listRegistrationRegions, registerSchool, registerTeacher } from '../api/campusrelay'
+import type { RegistrationRegion } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
 import TurnstileWidget from '../components/TurnstileWidget.vue'
 
@@ -14,6 +15,7 @@ interface RegisterResult {
   message: string
   schoolName: string
   schoolCode?: string | null
+  schoolPostcode?: string | null
   reviewNote?: string | null
 }
 
@@ -27,6 +29,26 @@ const result = ref<RegisterResult | null>(null)
 const teacherTurnstileRef = ref<InstanceType<typeof TurnstileWidget> | null>(null)
 const schoolTurnstileRef = ref<InstanceType<typeof TurnstileWidget> | null>(null)
 const turnstileToken = ref('')
+const regions = ref<RegistrationRegion[]>([])
+const regionsLoading = ref(false)
+const regionsError = ref('')
+const provinceCode = ref('')
+const cityCode = ref('')
+const districtCode = ref('')
+const provinceOptions = computed(() => { const seen = new Set<string>(); const out: { code: string; name: string }[] = []; for (const item of regions.value) { if (!seen.has(item.provinceCode)) { seen.add(item.provinceCode); out.push({ code: item.provinceCode, name: item.province }) } } return out })
+const cityOptions = computed(() => { const seen = new Set<string>(); const out: { code: string; name: string }[] = []; for (const item of regions.value) { if (item.provinceCode !== provinceCode.value || seen.has(item.cityCode)) continue; seen.add(item.cityCode); out.push({ code: item.cityCode, name: item.city }) } return out })
+const districtOptions = computed(() => regions.value.filter((item) => item.provinceCode === provinceCode.value && item.cityCode === cityCode.value).map((item) => ({ code: item.code, name: item.name })))
+const selectedRegion = computed(() => regions.value.find((item) => item.code === districtCode.value) || null)
+const postcodePreview = computed(() => selectedRegion.value?.zipCode || '')
+watch(provinceCode, () => { cityCode.value = ''; districtCode.value = '' })
+watch(cityCode, () => { districtCode.value = '' })
+async function loadRegions() {
+  regionsLoading.value = true; regionsError.value = ''
+  try { regions.value = (await listRegistrationRegions()).regions }
+  catch (error) { regionsError.value = error instanceof Error ? error.message : '加载地区数据失败' }
+  finally { regionsLoading.value = false }
+}
+onMounted(loadRegions)
 
 watch(mode, () => { errorMessage.value = ''; turnstileToken.value = '' })
 
@@ -50,6 +72,8 @@ function validateTeacher(): string {
 }
 function validateSchool(): string {
   if (!schoolForm.school_name.trim()) return '请填写学校名称。'
+  if (!provinceCode.value || !cityCode.value || !districtCode.value) return '请选择学校所在省份、城市和区县。'
+  if (!postcodePreview.value) return '未找到该区县的邮政编码，请重新选择区县。'
   if (schoolForm.username.trim().length < 3) return '管理员登录账号至少需要 3 个字符。'
   if (!schoolForm.display_name.trim()) return '请填写管理员姓名。'
   if (schoolForm.password.length < 12) return '密码至少需要 12 个字符。'
@@ -89,6 +113,7 @@ async function submitSchool() {
   try {
     const data = await registerSchool({
       school_name: schoolForm.school_name.trim(),
+      district_code: districtCode.value,
       address: schoolForm.address.trim(),
       contact: schoolForm.contact.trim(),
       phone: schoolForm.phone.trim(),
@@ -97,7 +122,7 @@ async function submitSchool() {
       password: schoolForm.password,
       turnstile_token: turnstileToken.value,
     })
-    result.value = { kind: 'school', requestId: data.request_id, status: data.status, message: data.message, schoolName: data.school_name }
+    result.value = { kind: 'school', requestId: data.request_id, status: data.status, message: data.message, schoolName: data.school_name, schoolPostcode: data.postcode }
     notify('学校注册申请已提交，等待服务器管理员审核')
   } catch (error) { resetTurnstile(); errorMessage.value = readableError(error, '提交失败，请稍后重试。') }
   finally { submitting.value = false }
@@ -115,6 +140,7 @@ async function refreshStatus() {
       const data = await getSchoolRegistrationStatus(result.value.requestId)
       result.value.status = data.status
       result.value.schoolCode = data.school_code
+      result.value.schoolPostcode = data.postcode
       result.value.reviewNote = data.review_note
       result.value.message = data.status === 'approved'
         ? '学校注册申请已通过，学校和管理员账号均已创建。'
@@ -204,9 +230,17 @@ const canLogin = computed(() => result.value !== null && ['auto_approved', 'appr
               <label class="ui-field"><span>学校名称</span><input v-model="schoolForm.school_name" maxlength="150" placeholder="请输入学校全称" /></label>
               <label class="ui-field"><span>联系人</span><input v-model="schoolForm.contact" maxlength="30" placeholder="选填" /></label>
             </div>
+            <div v-if="regionsError" class="ui-alert error"><span>{{ regionsError }} <button type="button" @click="loadRegions">重试</button></span></div>
+            <div class="ui-form-grid two">
+              <label class="ui-field"><span>学校所在省份</span><select v-model="provinceCode" :disabled="regionsLoading"><option value="" disabled>{{ regionsLoading ? '正在加载地区…' : '请选择省份' }}</option><option v-for="item in provinceOptions" :key="item.code" :value="item.code">{{ item.name }}</option></select></label>
+              <label class="ui-field"><span>地市</span><select v-model="cityCode" :disabled="!provinceCode"><option value="" disabled>请选择地市</option><option v-for="item in cityOptions" :key="item.code" :value="item.code">{{ item.name }}</option></select></label>
+              <label class="ui-field"><span>区县</span><select v-model="districtCode" :disabled="!cityCode"><option value="" disabled>请选择区县</option><option v-for="item in districtOptions" :key="item.code" :value="item.code">{{ item.name }}</option></select></label>
+              <label class="ui-field"><span>自动匹配邮政编码（不可修改）</span><input :value="postcodePreview" readonly aria-readonly="true" placeholder="选择区县后自动显示" /></label>
+            </div>
+            <p class="form-hint">邮政编码由所选区县自动匹配，不能手动修改；学校注册码将在审核通过后按「SCH-邮编+2位学校顺序」生成。台湾金门县等暂不支持的个别区县不在列表中。</p>
             <div class="ui-form-grid two">
               <label class="ui-field"><span>联系电话</span><input v-model="schoolForm.phone" maxlength="30" placeholder="选填" /></label>
-              <label class="ui-field"><span>学校地址</span><input v-model="schoolForm.address" maxlength="100" placeholder="选填" /></label>
+              <label class="ui-field"><span>街道 / 详细地址（选填）</span><input v-model="schoolForm.address" maxlength="100" placeholder="例如：南头镇南和东路 93 号" /></label>
             </div>
             <div class="ui-form-grid two">
               <label class="ui-field"><span>管理员登录账号</span><input v-model="schoolForm.username" maxlength="32" autocomplete="username" placeholder="3–32 个字符" /></label>
@@ -230,7 +264,8 @@ const canLogin = computed(() => result.value !== null && ['auto_approved', 'appr
             <p>{{ resultText }}</p>
             <dl class="result-details">
               <div><dt>学校</dt><dd>{{ result.schoolName }}</dd></div>
-              <div v-if="result.schoolCode"><dt>学校注册码</dt><dd class="mono">{{ result.schoolCode }}</dd></div>
+              <div v-if="result.kind === 'school' && result.schoolPostcode"><dt>区县邮编</dt><dd class="mono">{{ result.schoolPostcode }}</dd></div>
+              <div v-if="result.kind === 'school'"><dt>学校注册码</dt><dd class="mono">{{ result.schoolCode || '审核通过后生成' }}</dd></div>
               <div><dt>申请编号</dt><dd class="mono">{{ result.requestId }}</dd></div>
             </dl>
             <div class="result-actions">

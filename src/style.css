@@ -1959,3 +1959,9 @@ a { color: #5263d4; }
   .page-content { padding: 22px 16px 40px; }
 .online-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #9aa5b5; }
 .online-dot.online { background: #20a36b; box-shadow: 0 0 0 3px rgba(32, 163, 107, 0.15); }
+}
+
+/* 当前学校注册码：所有已登录用户可见 */
+.sidebar-school-code { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; padding: 11px 12px; border: 1px solid #e9ecf2; border-radius: 10px; background: #f7f8ff; }
+.sidebar-school-code span { color: #8a95a6; font-size: 10px; }
+.sidebar-school-code strong { color: #4c5cc9; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; letter-spacing: .02em; overflow-wrap: anywhere; }

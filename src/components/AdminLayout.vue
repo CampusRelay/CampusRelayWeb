@@ -136,6 +136,7 @@ async function handleLogout() {
             </router-link>
           </nav>
         </div>
+        <div v-if="activeSchool?.school_code" class="sidebar-school-code"><span>学校注册码</span><strong>{{ activeSchool.school_code }}</strong></div>
       </div>
 
       <div class="sidebar-bottom">
