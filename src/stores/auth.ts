@@ -12,6 +12,7 @@ const sessionError = ref('')
 let pending: Promise<void> | null = null
 
 function clearSession() {
+  try { sessionStorage.removeItem('campusrelay_session_token') } catch { /* ignore */ }
   user.value = null
   schools.value = []
   activeSchool.value = null
@@ -43,11 +44,15 @@ export function ensureSession(): Promise<void> {
 }
 
 export async function login(username: string, password: string): Promise<void> {
-  await apiRequest('/auth/login', {
+  const result = await apiRequest<{ session_token?: string }>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   })
+  if (result.session_token) {
+    try { sessionStorage.setItem('campusrelay_session_token', result.session_token) } catch { /* Cookie 仍可兜底 */ }
+  }
   await loadSession()
+  if (!user.value) throw new ApiError('登录状态未建立，请检查浏览器 Cookie/存储设置后重试。', 401)
 }
 
 export async function selectSchool(schoolId: number): Promise<void> {

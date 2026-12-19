@@ -16,6 +16,10 @@ export async function apiRequest<T>(
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
+  try {
+    const token = sessionStorage.getItem('campusrelay_session_token')
+    if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`)
+  } catch { /* 浏览器禁用存储时仍可依赖 HttpOnly Cookie */ }
 
   let response: Response
   try {
