@@ -1638,6 +1638,41 @@ html[data-theme="dark"] .dialog-delete-button:hover:not(:disabled) {
   background: #ce5d57;
 }
 
+html[data-theme="dark"] .test-school-choice {
+  border: 1px solid #303c59;
+  background: #161920;
+}
+
+html[data-theme="dark"] .test-school-choice strong {
+  color: #e0e4eb;
+}
+
+html[data-theme="dark"] .test-school-choice small {
+  color: #bac0ca;
+}
+
+html[data-theme="dark"] .test-code-prefix {
+  border: 1px solid #313d59;
+  background: #161920;
+  color: #8c97e7;
+}
+
+html[data-theme="dark"] .test-code-random {
+  border: 1px solid #2d375d;
+  background: #1e244e;
+  color: #838fe0;
+}
+
+html[data-theme="dark"] .test-code-hint {
+  color: #bac0ca;
+}
+
+html[data-theme="dark"] .test-school-tag {
+  border: 1px solid #2d375d;
+  background: #1e244e;
+  color: #838fe0;
+}
+
 html[data-theme="dark"] .turnstile-failed {
   background: rgba(221, 96, 96, 0.08);
   color: #d36969;

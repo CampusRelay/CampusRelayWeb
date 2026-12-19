@@ -59,9 +59,32 @@ const emptyForm = () => ({
   contact: '',
   phone: '',
   status: '正常' as SchoolStatus,
+  isTestSchool: false,
+  testCodeSuffix: '',
 })
 
 const schoolForm = ref(emptyForm())
+
+function generateTestSuffix() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const bytes = new Uint8Array(8)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('')
+}
+
+function onTestSchoolChange() {
+  if (schoolForm.value.isTestSchool && !schoolForm.value.testCodeSuffix.trim()) {
+    schoolForm.value.testCodeSuffix = generateTestSuffix()
+  }
+}
+
+function regenerateTestSuffix() {
+  schoolForm.value.testCodeSuffix = generateTestSuffix()
+}
+
+function isTestSchoolCode(code: string) {
+  return /^TEST-/i.test(code)
+}
 
 function showToast(
   message: string,
@@ -88,6 +111,7 @@ function openCreateDialog() {
 }
 
 function openEditDialog(school: School) {
+  const testSchool = isTestSchoolCode(school.code)
   editingId.value = school.id
   schoolForm.value = {
     name: school.name,
@@ -96,6 +120,8 @@ function openEditDialog(school: School) {
     contact: school.contact,
     phone: school.phone,
     status: school.status,
+    isTestSchool: testSchool,
+    testCodeSuffix: testSchool ? school.code.slice(5) : '',
   }
 
   formError.value = ''
@@ -115,17 +141,25 @@ async function saveSchool() {
   if (isSaving.value) return
 
   const name = schoolForm.value.name.trim()
-  const code = schoolForm.value.code.trim()
+  const testSuffix = schoolForm.value.testCodeSuffix.trim()
+  const code = schoolForm.value.isTestSchool ? `TEST-${testSuffix}` : schoolForm.value.code.trim()
 
   if (!name || !code) {
     formError.value = '请填写学校名称和学校注册码。'
     return
   }
+  if (schoolForm.value.isTestSchool && !/^[A-Za-z0-9]{8}$/.test(testSuffix)) {
+    formError.value = '测试学校注册码格式应为 TEST- 后加 8 位字母或数字，后 8 位可由管理员自定义。'
+    return
+  }
 
   const payload = {
-    ...schoolForm.value,
     name,
     code,
+    address: schoolForm.value.address,
+    contact: schoolForm.value.contact,
+    phone: schoolForm.value.phone,
+    status: schoolForm.value.status,
   }
 
   isSaving.value = true
@@ -371,6 +405,7 @@ onMounted(() => {
                     {{ school.name.slice(0, 1) }}
                   </div>
                   <strong>{{ school.name }}</strong>
+                  <span v-if="isTestSchoolCode(school.code)" class="test-school-tag">测试学校</span>
                 </div>
               </td>
 
@@ -527,14 +562,39 @@ onMounted(() => {
               />
             </label>
 
-            <label class="form-field">
+            <label class="test-school-choice">
+              <input v-model="schoolForm.isTestSchool" type="checkbox" @change="onTestSchoolChange" />
+              <span>
+                <strong>设为测试学校</strong>
+                <small>注册码格式为 TEST-xxxxxxxx，后 8 位可由管理员自定义。</small>
+              </span>
+            </label>
+
+            <div v-if="schoolForm.isTestSchool" class="form-field">
+              <span>测试学校注册码 <b>*</b></span>
+              <div class="test-code-editor">
+                <span class="test-code-prefix">TEST-</span>
+                <input
+                  v-model="schoolForm.testCodeSuffix"
+                  type="text"
+                  maxlength="8"
+                  required
+                  aria-label="测试学校注册码后 8 位"
+                  placeholder="8 位字母或数字"
+                />
+                <button type="button" class="test-code-random" @click="regenerateTestSuffix">随机生成</button>
+              </div>
+              <small class="test-code-hint">可自定义后 8 位；格式为 TEST- + 8 位字母或数字。</small>
+            </div>
+
+            <label v-else class="form-field">
               <span>学校注册码 <b>*</b></span>
               <input
                 v-model="schoolForm.code"
                 type="text"
                 maxlength="50"
                 required
-                placeholder="例如：SCH-XXXXXX（教师用它加入学校）"
+                placeholder="例如：SCH-52840001（教师用它加入学校）"
               />
             </label>
 
@@ -1504,4 +1564,16 @@ onMounted(() => {
     right: 12px;
   }
 }
+
+.test-school-choice { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border: 1px solid #e7eaf2; border-radius: 8px; background: #f8f9fd; cursor: pointer; }
+.test-school-choice input { margin-top: 3px; accent-color: #5969dc; }
+.test-school-choice > span { display: flex; flex-direction: column; gap: 2px; }
+.test-school-choice strong { color: #445066; font-size: 12px; }
+.test-school-choice small { color: #8b95a6; font-size: 10px; line-height: 1.5; }
+.test-code-editor { display: flex; align-items: stretch; gap: 6px; }
+.test-code-editor > input { flex: 1; min-width: 0; }
+.test-code-prefix { display: flex; align-items: center; padding: 0 10px; border: 1px solid #e2e6ef; border-radius: 8px; background: #f1f3f8; color: #5969dc; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; font-weight: 700; }
+.test-code-random { display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid #dce2f7; border-radius: 8px; background: #f0f2ff; color: #5263d4; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.test-code-hint { color: #8b95a6; font-size: 10px; line-height: 1.5; }
+.test-school-tag { display: inline-flex; flex-shrink: 0; margin-left: 5px; padding: 2px 6px; border: 1px solid #dce2f7; border-radius: 5px; background: #f0f2ff; color: #5263d4; font-size: 10px; font-weight: 600; white-space: nowrap; }
 </style>
