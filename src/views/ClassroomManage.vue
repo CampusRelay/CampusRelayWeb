@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useAuth } from '../stores/auth'
-import { createClassroom, deactivateClassroom, listClassrooms, updateClassroom } from '../api/campusrelay'
+import { createClassroom, deactivateClassroom, deleteClassroom, listClassrooms, updateClassroom } from '../api/campusrelay'
 import type { Classroom } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
 import AppModal from '../components/AppModal.vue'
@@ -22,7 +22,9 @@ const form = reactive({ name: '', grade: '' })
 const formError = ref('')
 const saving = ref(false)
 const deactivateTarget = ref<Classroom | null>(null)
+const deleteTarget = ref<Classroom | null>(null)
 const acting = ref(false)
+const deleting = ref(false)
 
 const visibleClassrooms = computed(() => {
   const keyword = searchText.value.trim().toLowerCase()
@@ -70,6 +72,16 @@ async function confirmDeactivate() {
   catch (error) { notify(error instanceof Error ? error.message : '停用班级失败', 'error') }
   finally { acting.value = false }
 }
+async function confirmDelete() {
+  if (!deleteTarget.value || deleting.value) return
+  deleting.value = true
+  try {
+    const data = await deleteClassroom(deleteTarget.value.id)
+    notify(data.message || '班级已删除', 'info')
+    deleteTarget.value = null; await load()
+  } catch (error) { notify(error instanceof Error ? error.message : '删除班级失败', 'error') }
+  finally { deleting.value = false }
+}
 async function copyCode(code: string) {
   try { await navigator.clipboard.writeText(code); notify('班级代码已复制') }
   catch { notify('复制失败，请手动选中复制', 'error') }
@@ -79,13 +91,13 @@ async function copyCode(code: string) {
 <template>
   <div class="management-page">
     <section class="page-heading">
-      <div><div class="eyebrow">CLASSROOMS</div><h1>班级管理</h1><p>管理员可新建、编辑和停用班级，并查看班级代码；通过教室客户端配置的班级也会自动加入列表。</p></div>
+      <div><div class="eyebrow">CLASSROOMS</div><h1>班级管理</h1><p>管理员可新建、编辑、停用或删除班级，并查看班级代码；通过教室客户端配置的班级也会自动加入列表。</p></div>
       <button v-if="activeSchool && canManage" class="primary-button" type="button" @click="openCreate"><span>＋</span>新建班级</button>
     </section>
 
     <div v-if="!activeSchool" class="context-notice"><div><strong>还没有进入学校</strong><p>请在页面顶部的「学校工作台」下拉框选择一所学校。</p></div></div>
     <template v-else>
-      <div v-if="!canManage" class="ui-alert info"><span>当前账号仅可查看班级列表；新建、编辑和停用由管理员操作。</span></div>
+      <div v-if="!canManage" class="ui-alert info"><span>当前账号仅可查看班级列表；新建、编辑、停用和删除由管理员操作。</span></div>
       <section class="mini-stats"><div><span>班级总数</span><strong>{{ classrooms.length }}</strong></div><div><span>启用中</span><strong>{{ activeCount }}</strong></div><div><span>已停用</span><strong>{{ inactiveCount }}</strong></div></section>
       <section class="content-card management-card">
         <div class="list-heading">
@@ -102,19 +114,20 @@ async function copyCode(code: string) {
               <td><div class="entity-cell"><span class="entity-avatar square">{{ item.name.slice(0, 1) }}</span><div><strong>{{ item.name }}</strong><small class="mono">{{ item.code }}</small></div></div></td>
               <td><button class="copy-code" type="button" title="复制班级代码" @click="copyCode(item.code)">{{ item.code.slice(0, 16) }}… <span>复制</span></button></td>
               <td>{{ item.grade || '—' }}</td><td><span class="status-chip" :class="item.status === 'active' ? 'approved' : 'muted'">{{ item.status === 'active' ? '启用中' : '已停用' }}</span></td><td>{{ fmt(item.created_at) }}</td>
-              <td v-if="canManage"><div class="row-actions"><button class="ui-btn ui-btn-sm" type="button" @click="openEdit(item)">编辑</button><button v-if="item.status === 'active'" class="ui-btn ui-btn-danger-ghost ui-btn-sm" type="button" @click="deactivateTarget = item">停用</button></div></td>
+              <td v-if="canManage"><div class="row-actions"><button class="ui-btn ui-btn-sm" type="button" @click="openEdit(item)">编辑</button><button v-if="item.status === 'active'" class="ui-btn ui-btn-danger-ghost ui-btn-sm" type="button" @click="deactivateTarget = item">停用</button><button class="ui-btn ui-btn-danger-ghost ui-btn-sm" type="button" @click="deleteTarget = item">删除</button></div></td>
             </tr>
           </tbody>
         </table></div>
       </section>
     </template>
 
-    <AppModal v-if="editorOpen" :title="editingId !== null ? '编辑班级' : '新建班级'" :subtitle="editingId !== null ? editingName : '创建后立即生效，可继续在班级列表中编辑或停用。'" @close="editorOpen = false">
+    <AppModal v-if="editorOpen" :title="editingId !== null ? '编辑班级' : '新建班级'" :subtitle="editingId !== null ? editingName : '创建后立即生效，可继续在班级列表中编辑、停用或删除。'" @close="editorOpen = false">
       <div v-if="formError" class="ui-alert error">{{ formError }}</div>
       <label class="ui-field"><span>班级名称</span><input v-model="form.name" maxlength="80" placeholder="例如：高一（1）班" @keyup.enter="save" /></label>
       <label v-if="editingId !== null" class="ui-field"><span>年级（可选）</span><input v-model="form.grade" maxlength="50" placeholder="例如：高一" /></label>
       <template #footer><button class="ui-btn" type="button" :disabled="saving" @click="editorOpen = false">取消</button><button class="ui-btn ui-btn-primary" type="button" :disabled="saving" @click="save">{{ saving ? '正在保存…' : editingId !== null ? '保存修改' : '创建班级' }}</button></template>
     </AppModal>
     <ConfirmModal :open="!!deactivateTarget" title="停用这个班级？" :message="`停用「${deactivateTarget?.name || ''}」后，它不会再出现在可发送消息和绑定设备的班级中。已经存在的历史消息和成员记录会保留。`" confirm-text="确认停用" danger :loading="acting" @confirm="confirmDeactivate" @cancel="deactivateTarget = null" />
+    <ConfirmModal :open="!!deleteTarget" title="删除这个班级？" :message="`删除「${deleteTarget?.name || ''}」后，班级会从列表消失，绑定它的教室客户端会保持在线但收不到消息。请在客户端重新提交学校和班级信息后，才会添加回班级列表并恢复接收。历史消息和成员记录会保留。`" confirm-text="确认删除班级" danger :loading="deleting" @confirm="confirmDelete" @cancel="deleteTarget = null" />
   </div>
 </template>

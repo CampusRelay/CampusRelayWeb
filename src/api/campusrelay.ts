@@ -122,6 +122,9 @@ export function updateClassroom(id: number, data: { name?: string; grade?: strin
 export function deactivateClassroom(id: number) {
   return apiRequest(`/school/classrooms/${id}`, { method: 'DELETE' })
 }
+export function deleteClassroom(id: number) {
+  return apiRequest<{ status: string; message: string; unbound_devices: number }>(`/school/classrooms/${id}/delete`, { method: 'POST' })
+}
 export interface SchoolMember { user_id: number; username: string; display_name: string; role: string; status: string; joined_at: string }
 export function listSchoolMembers(status = 'active') {
   return apiRequest<{ total: number; members: SchoolMember[] }>(`/school/members?status=${status}`)
