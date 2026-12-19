@@ -95,3 +95,12 @@ CampusRelay 正在招募早期贡献者，前端、后端、设计、测试与�
 ## 许可
 
 [GPL-3.0](LICENSE)
+
+## 更新日志发布约定
+
+网页端「更新日志」页（`/changelog`）会自动读取 CampusRelayClient、CampusRelayServer、CampusRelayWeb 的 GitHub Releases。
+
+- 每次网页端更新上线后，也必须为 CampusRelayWeb 创建或更新 GitHub Release。
+- 网页端 Release 标题写「CampusRelay 网页端 vX.Y.Z」，Notes 写用户可见的变更。
+- 同一版本继续修改时更新原 Release Notes，不遗漏；后端和客户端也各自提交对应仓库的 Release。
+- 示例：`gh release create vX.Y.Z -R CampusRelay/CampusRelayWeb --target main --title "CampusRelay 网页端 vX.Y.Z" --notes-file notes.md`。
