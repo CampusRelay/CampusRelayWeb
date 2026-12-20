@@ -221,7 +221,7 @@ export function listAuditLogs(query = '', category = '', limit = 150) {
   const params = new URLSearchParams({ limit: String(limit) })
   if (query) params.set('query', query)
   if (category) params.set('category', category)
-  return apiRequest<{ status: string; total: number; logs: AuditLog[] }>(`/audit-logs?${params.toString()}`)
+  return apiRequest<{ status: string; total: number; logs: AuditLog[] }>(`/api/audit-logs?${params.toString()}`)
 }
 export interface DeviceDiagnosticReport { id: number; device_id: number; device_name: string; classroom_name: string | null; app_version: string; logs: string; reported_at: string; online: boolean }
 export function listDeviceDiagnostics(limit = 100) {
