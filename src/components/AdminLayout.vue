@@ -29,6 +29,7 @@ const navGroups = computed<NavGroup[]>(() => {
       { name: '学校管理员', icon: '♛', path: '/school-admins' },
       { name: '审核中心', icon: '✓', path: '/review-center' },
       { name: '账号管理', icon: '♙', path: '/user-manage' },
+      { name: '操作审计', icon: '◈', path: '/audit-logs' },
       ...(isSuper.value ? [{ name: '服务器管理员', icon: '★', path: '/server-admins' }] : []),
     ] })
   }
@@ -39,6 +40,10 @@ const navGroups = computed<NavGroup[]>(() => {
     }
     if (isPlatform.value || ['owner', 'admin'].includes(activeSchool.value.role)) {
       items.push({ name: '设备管理', icon: '▣', path: '/device-manage' })
+      items.push({ name: '诊断日志', icon: '☷', path: '/device-diagnostics' })
+    }
+    if (!isPlatform.value && ['owner', 'admin'].includes(activeSchool.value.role)) {
+      items.push({ name: '操作审计', icon: '◈', path: '/audit-logs' })
     }
     if (isPlatform.value || ['owner', 'admin', 'teacher'].includes(activeSchool.value.role)) {
       items.push({ name: '消息中心', icon: '✉', path: '/message-center' })

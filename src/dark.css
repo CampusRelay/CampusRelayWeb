@@ -1238,6 +1238,29 @@ html[data-theme="dark"] .sidebar-school-code strong {
   color: #7a86d8;
 }
 
+html[data-theme="dark"] .diagnostic-report {
+  border: 1px solid #2d3f5d;
+  background: #161920;
+}
+
+html[data-theme="dark"] .diagnostic-report h3 {
+  color: #e0e4eb;
+}
+
+html[data-theme="dark"] .diagnostic-report header p {
+  color: #b9c0cb;
+}
+
+html[data-theme="dark"] .diagnostic-report summary {
+  color: #8c97e7;
+}
+
+html[data-theme="dark"] .diagnostic-log {
+  border: 1px solid #2f405b;
+  background: #161920;
+  color: #e0e4eb;
+}
+
 html[data-theme="dark"] .filter-chip {
   border: 1px solid #2d405d;
   background: #212630;

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
-import { listClassrooms, listClassroomMessages, sendClassroomMessage } from '../api/campusrelay'
+import { listClassrooms, listClassroomMessages, listMessageSenderNames, sendClassroomMessage } from '../api/campusrelay'
 import type { Classroom, ClassroomMessage } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
 import AppModal from '../components/AppModal.vue'
@@ -18,6 +18,8 @@ const loadingClasses = ref(false)
 const loadingMessages = ref(false)
 const loadError = ref('')
 const title = ref('')
+const senderName = ref('')
+const senderNameHistory = ref<string[]>([])
 const content = ref('')
 const messageType = ref('text')
 const durationSeconds = ref(5)
@@ -26,6 +28,17 @@ const formError = ref('')
 
 const selectedClassroom = computed(() => classrooms.value.find((item) => item.id === selectedId.value) || null)
 const deliveryTotal = (message: ClassroomMessage) => Object.values(message.deliveries || {}).reduce((sum, count) => sum + count, 0)
+
+async function loadSenderNames() {
+  try {
+    const data = await listMessageSenderNames()
+    senderNameHistory.value = data.names
+    senderName.value = data.default_name || auth.user.value?.display_name || ''
+  } catch {
+    if (!senderName.value) senderName.value = auth.user.value?.display_name || ''
+  }
+}
+onMounted(loadSenderNames)
 const deliveryLabels: Record<string, string> = { pending: '待送达', delivered: '已送达', acknowledged: '已确认', failed: '失败' }
 const messageTypeLabels: Record<string, string> = { text: '普通通知', notice: '重要通知', reminder: '紧急通知' }
 function fmt(value: string) { return new Date(value).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) }
@@ -51,7 +64,7 @@ async function loadMessages() {
 watch(() => activeSchool.value?.school_id, loadClasses, { immediate: true })
 watch(selectedId, loadMessages)
 
-interface PendingMessage { classroomId: number; classroomName: string; title: string | null; content: string; messageType: string; durationSeconds: number }
+interface PendingMessage { classroomId: number; classroomName: string; senderName: string; title: string | null; content: string; messageType: string; durationSeconds: number }
 const confirmOpen = ref(false)
 const confirmLocked = ref(true)
 const confirmError = ref('')
@@ -62,10 +75,13 @@ function openConfirm() {
   if (sending.value || !selectedId.value) return
   formError.value = ''
   const body = content.value.trim()
+  const sender = senderName.value.trim()
+  if (!sender) { formError.value = '请填写发送人名称。'; return }
   if (!body) { formError.value = '请填写消息内容。'; return }
   pendingMessage.value = {
     classroomId: Number(selectedId.value),
     classroomName: selectedClassroom.value?.name || '所选班级',
+    senderName: sender,
     title: title.value.trim() || null,
     content: body,
     messageType: messageType.value,
@@ -89,12 +105,12 @@ async function confirmSend() {
   confirmError.value = ''
   try {
     const payload = pendingMessage.value
-    const data = await sendClassroomMessage(payload.classroomId, { title: payload.title, content: payload.content, message_type: payload.messageType, duration_seconds: payload.durationSeconds })
+    const data = await sendClassroomMessage(payload.classroomId, { title: payload.title, sender_name: payload.senderName, content: payload.content, message_type: payload.messageType, duration_seconds: payload.durationSeconds })
     if (data.delivery_count > 0) notify(`消息已入队，将投递到 ${data.delivery_count} 台设备`)
     else notify('消息已保存，但当前班级没有已绑定的可用设备', 'info')
     confirmOpen.value = false
     pendingMessage.value = null
-    title.value = ''; content.value = ''; messageType.value = 'text'; durationSeconds.value = 5; await loadMessages()
+    title.value = ''; content.value = ''; messageType.value = 'text'; durationSeconds.value = 5; senderName.value = payload.senderName; await loadSenderNames(); await loadMessages()
   } catch (error) { confirmError.value = error instanceof Error ? error.message : '发送消息失败' }
   finally { sending.value = false }
 }
@@ -119,6 +135,7 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
         <section class="content-card management-card compose-card">
           <div class="card-heading"><div><h3>发布新消息</h3><p>提交后消息进入队列，并会通知当前在线的已绑定设备。</p></div></div>
           <div v-if="formError" class="ui-alert error">{{ formError }}</div>
+          <label class="ui-field"><span>发送人名称</span><input v-model="senderName" list="sender-name-history" maxlength="50" placeholder="将显示在客户端通知上的发送人名称" /><datalist id="sender-name-history"><option v-for="name in senderNameHistory" :key="name" :value="name"></option></datalist><small class="field-count">默认是账号显示名称；发送成功后会记住最新填写的名称，下拉可选本账号用过的名称。</small></label>
           <div class="ui-form-grid two"><label class="ui-field"><span>消息标题（可选）</span><input v-model="title" maxlength="200" placeholder="例如：明天早读安排" /></label><label class="ui-field"><span>通知等级</span><select v-model="messageType"><option value="text">普通通知（顶部横幅）</option><option value="notice">重要通知（全屏）</option><option value="reminder">紧急通知（全屏）</option></select></label></div>
           <label class="ui-field"><span>通知显示秒数</span><select v-model.number="durationSeconds"><option v-for="sec in [5, 6, 7, 8, 9, 10]" :key="sec" :value="sec">{{ sec }} 秒</option></select></label>
           <label class="ui-field"><span>消息内容</span><textarea v-model="content" rows="5" maxlength="10000" placeholder="输入要向教室设备发送的内容…"></textarea><small class="field-count">{{ content.length }} / 10000</small></label>
@@ -130,7 +147,7 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
           <div v-else-if="!messages.length" class="table-empty">这个班级还没有发送过消息。</div>
           <div v-else class="message-list">
             <article v-for="item in messages" :key="item.id" class="message-item">
-              <header><div><span class="status-chip muted">{{ messageTypeLabels[item.message_type] || item.message_type }} · {{ item.duration_seconds }} 秒</span><h4>{{ item.title || '无标题消息' }}</h4></div><time>{{ fmt(item.created_at) }}</time></header>
+              <header><div><span class="status-chip muted">{{ item.sender_name || '发送人' }} · {{ messageTypeLabels[item.message_type] || item.message_type }} · {{ item.duration_seconds }} 秒</span><h4>{{ item.title || '无标题消息' }}</h4></div><time>{{ fmt(item.created_at) }}</time></header>
               <p>{{ item.content }}</p>
               <footer><span class="delivery-summary">{{ deliveryTotal(item) ? '投递记录' : '发送时未发现已绑定设备' }}</span><div v-if="deliveryTotal(item)" class="delivery-chips"><span v-for="(count, status) in item.deliveries" :key="status" class="delivery-chip" :class="status">{{ deliveryLabels[status] || status }} {{ count }}</span></div></footer>
             </article>
@@ -143,6 +160,7 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
       <dl class="message-confirm-meta">
         <div><dt>发送班级</dt><dd><strong>{{ pendingMessage.classroomName }}</strong></dd></div>
         <div><dt>消息标题</dt><dd>{{ pendingMessage.title || '无标题消息' }}</dd></div>
+        <div><dt>发送人名称</dt><dd>{{ pendingMessage.senderName }}</dd></div>
         <div><dt>通知等级</dt><dd>{{ messageTypeLabels[pendingMessage.messageType] || pendingMessage.messageType }}</dd></div>
         <div><dt>显示秒数</dt><dd>{{ pendingMessage.durationSeconds }} 秒</dd></div>
       </dl>

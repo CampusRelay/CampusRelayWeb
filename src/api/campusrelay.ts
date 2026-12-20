@@ -147,14 +147,17 @@ export function unbindDevice(deviceId: number) {
 
 /* ---------- 消息 ---------- */
 export interface ClassroomMessage {
-  id: number; title: string | null; content: string; message_type: string; duration_seconds: number; status: string; created_at: string;
+  id: number; title: string | null; sender_name: string | null; content: string; message_type: string; duration_seconds: number; status: string; created_at: string;
   deliveries: Record<string, number>
+}
+export function listMessageSenderNames() {
+  return apiRequest<{ status: string; default_name: string; names: string[] }>('/school/messages/sender-names')
 }
 export function listClassroomMessages(classroomId: number, limit = 50) {
   return apiRequest<{ total: number; messages: ClassroomMessage[] }>(`/school/classrooms/${classroomId}/messages?limit=${limit}`)
 }
-export function sendClassroomMessage(classroomId: number, data: { title: string | null; content: string; message_type: string; duration_seconds: number }) {
-  return apiRequest<{ message_id: number; delivery_count: number; duration_seconds: number; created_at: string }>(`/school/classrooms/${classroomId}/messages`, {
+export function sendClassroomMessage(classroomId: number, data: { title: string | null; sender_name: string; content: string; message_type: string; duration_seconds: number }) {
+  return apiRequest<{ message_id: number; sender_name: string; delivery_count: number; duration_seconds: number; created_at: string }>(`/school/classrooms/${classroomId}/messages`, {
     method: 'POST', body: JSON.stringify(data),
   })
 }
@@ -211,4 +214,16 @@ export function updateSchoolAdmin(membershipId: number, data: { username?: strin
 }
 export function removeSchoolAdmin(membershipId: number) {
   return apiRequest(`/platform/school-admins/${membershipId}`, { method: 'DELETE' })
+}
+/* ---------- 操作审计与设备诊断 ---------- */
+export interface AuditLog { id: number; actor_name: string; school_id: number | null; school_name: string | null; category: string; action: string; detail: string; created_at: string }
+export function listAuditLogs(query = '', category = '', limit = 150) {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (query) params.set('query', query)
+  if (category) params.set('category', category)
+  return apiRequest<{ status: string; total: number; logs: AuditLog[] }>(`/audit-logs?${params.toString()}`)
+}
+export interface DeviceDiagnosticReport { id: number; device_id: number; device_name: string; classroom_name: string | null; app_version: string; logs: string; reported_at: string; online: boolean }
+export function listDeviceDiagnostics(limit = 100) {
+  return apiRequest<{ status: string; total: number; reports: DeviceDiagnosticReport[] }>(`/school/device-diagnostics?limit=${limit}`)
 }
