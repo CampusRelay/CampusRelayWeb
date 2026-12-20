@@ -108,3 +108,13 @@ CampusRelay 正在招募早期贡献者，前端、后端、设计、测试与�
 - 网页端 Release 标题写「CampusRelay 网页端 vX.Y.Z」，Notes 写用户可见的变更。
 - 同一版本继续修改时更新原 Release Notes，不遗漏；后端和客户端也各自提交对应仓库的 Release。
 - 示例：`gh release create vX.Y.Z -R CampusRelay/CampusRelayWeb --target main --title "CampusRelay 网页端 vX.Y.Z" --notes-file notes.md`。
+
+## 客户端下载中心
+
+- 下载站：`https://download.orlyn.top`（最新版、安装步骤、SHA-256、多个下载线路）。
+- 客户端更新会优先选择本站直链，并测速使用 GitHub 官方与可用镜像线路；失败自动切换。
+
+## 版本号约定
+
+- 重要功能更新：客户端 `主.次.修订` 的次版本 +1，修订归零（例如 `1.0.3` → `1.1.0`）。
+- 后端/网页端小修小补：在现有版本后追加 5 位提交 SHA，例如 `1.0.8.<5位sha>`。
