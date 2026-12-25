@@ -1975,3 +1975,27 @@ a { color: #5263d4; }
 .diagnostic-report details { margin-top: 12px; }
 .diagnostic-report summary { color: #5969dc; font-size: 11px; font-weight: 600; cursor: pointer; }
 .diagnostic-log { max-height: 320px; overflow: auto; margin: 10px 0 0; padding: 12px 14px; border: 1px solid #e4e9f1; border-radius: 8px; background: #f3f6fb; color: #45546a; font: 11px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+
+
+/* Autofill: keep the campus theme instead of browser blue/white blocks. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+input:autofill {
+  -webkit-text-fill-color: #2c374d !important;
+  caret-color: #2c374d;
+  -webkit-box-shadow: 0 0 0 1000px #fbfcfe inset !important;
+  transition: background-color 999999s ease-out 0s, color 999999s ease-out 0s;
+}
+input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #fff inset !important; }
+html[data-theme="dark"] input:-webkit-autofill,
+html[data-theme="dark"] input:-webkit-autofill:hover,
+html[data-theme="dark"] input:-webkit-autofill:focus,
+html[data-theme="dark"] input:-webkit-autofill:active,
+html[data-theme="dark"] input:autofill {
+  -webkit-text-fill-color: #e0e4eb !important;
+  caret-color: #e0e4eb;
+  -webkit-box-shadow: 0 0 0 1000px #161920 inset !important;
+}
+html[data-theme="dark"] input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #212630 inset !important; }

@@ -159,10 +159,10 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
           <div class="card-heading"><div><h3>发布新消息</h3><p>提交后消息进入队列，并会通知当前在线的已绑定设备。</p></div></div>
           <div v-if="formError" class="ui-alert error">{{ formError }}</div>
           <label class="ui-field"><span>发送人名称</span><UiComboBox v-model="senderName" :options="senderNameOptions" :maxlength="50" placeholder="将显示在客户端通知上的发送人名称" /><small class="field-count">默认是账号显示名称；发送成功后会记住最新填写的名称，下拉可选本账号用过的名称。</small></label>
-          <div class="ui-form-grid two"><label class="ui-field"><span>消息标题（可选）</span><input v-model="title" maxlength="200" placeholder="例如：明天早读安排" /></label><label class="ui-field"><span>通知等级</span><UiSelect v-model="messageType" :options="messageTypeOptions" aria-label="通知等级" /></label></div>
+          <div class="ui-form-grid two"><label class="ui-field"><span>消息标题（可选）</span><input v-model="title" maxlength="200" autocomplete="off" placeholder="例如：明天早读安排" /></label><label class="ui-field"><span>通知等级</span><UiSelect v-model="messageType" :options="messageTypeOptions" aria-label="通知等级" /></label></div>
           <label class="ui-field"><span>通知显示秒数</span><UiSelect :model-value="durationSeconds" :options="durationOptions" aria-label="通知显示秒数" @update:model-value="durationSeconds = Number($event)" /></label>
           <div class="confirmation-option"><UiCheckbox v-if="messageType !== 'text'" v-model="requiresConfirmation">客户端确认收到</UiCheckbox><span class="field-count">{{ messageType === 'text' ? '普通通知无需客户端确认，网页端显示已送达。' : '开启后客户端全屏通知倒计时结束才可点击「确认」，网页端将显示已确认。' }}</span></div>
-          <label class="ui-field"><span>消息内容</span><textarea v-model="content" rows="5" maxlength="10000" placeholder="输入要向教室设备发送的内容…"></textarea><small class="field-count">{{ content.length }} / 10000</small></label>
+          <label class="ui-field"><span>消息内容</span><textarea v-model="content" rows="5" maxlength="10000" autocomplete="off" placeholder="输入要向教室设备发送的内容…"></textarea><small class="field-count">{{ content.length }} / 10000</small></label>
           <div class="form-actions"><span class="form-hint">将发送到：{{ selectedClassroom?.name || '未选择班级' }}</span><button class="ui-btn ui-btn-primary" type="button" :disabled="sending || !selectedId" @click="openConfirm">发送消息</button></div>
         </section>
         <section class="content-card management-card">
@@ -197,3 +197,8 @@ onBeforeUnmount(() => { if (confirmTimer) clearTimeout(confirmTimer) })
     </AppModal>
   </div>
 </template>
+<style scoped>
+.confirmation-option { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin:0 0 16px; padding:12px 14px; border:1px solid color-mix(in srgb, var(--primary) 14%, transparent); border-radius:12px; background:color-mix(in srgb, var(--primary) 5%, transparent); line-height:1.7; }
+.confirmation-option :deep(.cr-checkbox) { font-size:14px; font-weight:600; line-height:1.7; }
+.confirmation-option .field-count { align-self:flex-start; margin:0; max-width:none; color:var(--muted); font-size:12px; font-weight:400; line-height:1.7; white-space:normal; }
+</style>
