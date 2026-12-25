@@ -342,15 +342,7 @@ onMounted(() => {
             </button>
           </label>
 
-          <select
-            v-model="statusFilter"
-            class="filter-select"
-            aria-label="按学校状态筛选"
-          >
-            <option value="全部">全部状态</option>
-            <option value="正常">正常</option>
-            <option value="停用">停用</option>
-          </select>
+          <UiSelect v-model="statusFilter" aria-label="按学校状态筛选" :options="[{ value: '全部', label: '全部状态' }, { value: '正常', label: '正常' }, { value: '停用', label: '停用' }]" />
         </div>
       </div>
 
@@ -562,13 +554,12 @@ onMounted(() => {
               />
             </label>
 
-            <label class="test-school-choice">
-              <input v-model="schoolForm.isTestSchool" type="checkbox" @change="onTestSchoolChange" />
+            <UiCheckbox v-model="schoolForm.isTestSchool" @change="onTestSchoolChange">
               <span>
                 <strong>设为测试学校</strong>
                 <small>注册码格式为 TEST-xxxxxxxx，后 8 位可由管理员自定义。</small>
               </span>
-            </label>
+            </UiCheckbox>
 
             <div v-if="schoolForm.isTestSchool" class="form-field">
               <span>测试学校注册码 <b>*</b></span>
@@ -632,10 +623,7 @@ onMounted(() => {
 
             <label class="form-field">
               <span>学校状态</span>
-              <select v-model="schoolForm.status">
-                <option value="正常">正常</option>
-                <option value="停用">停用</option>
-              </select>
+              <UiSelect v-model="schoolForm.status" aria-label="学校状态" :options="[{ value: '正常', label: '正常' }, { value: '停用', label: '停用' }]" />
             </label>
 
             <Transition name="inline-error">

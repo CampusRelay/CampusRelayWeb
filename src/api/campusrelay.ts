@@ -107,7 +107,7 @@ export function rejectSchoolRegistration(id: string, reason: string) {
 }
 
 /* ---------- 班级与成员 ---------- */
-export interface Classroom { id: number; name: string; code: string; grade: string | null; status: string; created_at: string }
+export interface Classroom { id: number; name: string; code: string; grade: string | null; status: string; device_status?: 'online' | 'offline' | 'unbound'; device_name?: string | null; created_at: string }
 export function listClassrooms(includeInactive = false) {
   return apiRequest<{ total: number; classrooms: Classroom[] }>(`/school/classrooms?include_inactive=${includeInactive}`)
 }
@@ -148,15 +148,15 @@ export function unbindDevice(deviceId: number) {
 /* ---------- 消息 ---------- */
 export interface ClassroomMessage {
   id: number; title: string | null; sender_name: string | null; content: string; message_type: string; duration_seconds: number; status: string; created_at: string;
-  deliveries: Record<string, number>
+  deliveries: Record<string, number>; requires_confirmation?: boolean; confirmed_count?: number
 }
 export function listMessageSenderNames() {
-  return apiRequest<{ status: string; default_name: string; names: string[] }>('/school/messages/sender-names')
+  return apiRequest<{ status: string; default_name: string; names: string[]; last_classroom_id?: number | null }>('/school/messages/sender-names')
 }
 export function listClassroomMessages(classroomId: number, limit = 50) {
   return apiRequest<{ total: number; messages: ClassroomMessage[] }>(`/school/classrooms/${classroomId}/messages?limit=${limit}`)
 }
-export function sendClassroomMessage(classroomId: number, data: { title: string | null; sender_name: string; content: string; message_type: string; duration_seconds: number }) {
+export function sendClassroomMessage(classroomId: number, data: { title: string | null; sender_name: string; content: string; message_type: string; duration_seconds: number; requires_confirmation?: boolean }) {
   return apiRequest<{ message_id: number; sender_name: string; delivery_count: number; duration_seconds: number; created_at: string }>(`/school/classrooms/${classroomId}/messages`, {
     method: 'POST', body: JSON.stringify(data),
   })
@@ -226,4 +226,25 @@ export function listAuditLogs(query = '', category = '', limit = 150) {
 export interface DeviceDiagnosticReport { id: number; device_id: number; device_name: string; classroom_name: string | null; app_version: string; logs: string; reported_at: string; online: boolean }
 export function listDeviceDiagnostics(limit = 100) {
   return apiRequest<{ status: string; total: number; reports: DeviceDiagnosticReport[] }>(`/school/device-diagnostics?limit=${limit}`)
+}
+/* ---------- 学校普通用户管理（三种管理员可用） ---------- */
+export interface SchoolOrdinaryUser { id: number; username: string; display_name: string; status: string; membership_role: string; created_at: string }
+export function listSchoolOrdinaryUsers(query = '') {
+  return apiRequest<{ status: string; total: number; users: SchoolOrdinaryUser[] }>(`/school/users?query=${encodeURIComponent(query)}`)
+}
+export function updateSchoolOrdinaryUserDisplayName(userId: number, display_name: string) {
+  return apiRequest<{ status: string; user_id: number; display_name: string }>(`/school/users/${userId}/display-name`, { method: 'PATCH', body: JSON.stringify({ display_name }) })
+}
+export function removeSchoolOrdinaryUser(userId: number) {
+  return apiRequest<{ status: string; message: string }>(`/school/users/${userId}`, { method: 'DELETE' })
+}
+export function updatePlatformUserDisplayName(userId: number, display_name: string) {
+  return apiRequest<{ status: string; user_id: number; display_name: string }>(`/platform/users/${userId}/display-name`, { method: 'PATCH', body: JSON.stringify({ display_name }) })
+}
+export function deletePlatformOrdinaryUser(userId: number) {
+  return apiRequest<{ status: string; message: string }>(`/platform/users/${userId}`, { method: 'DELETE' })
+}
+
+export function deleteDevice(deviceId: number) {
+  return apiRequest<{ status: string; message: string }>(`/school/devices/${deviceId}`, { method: 'DELETE' })
 }

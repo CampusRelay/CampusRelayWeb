@@ -29,7 +29,7 @@ function fmt(value: string) { return new Date(value).toLocaleString('zh-CN', { m
       <div class="list-heading">
         <div><h3>操作记录</h3><p>当前显示 {{ logs.length }} 条</p></div>
         <form class="inline-search" @submit.prevent="load">
-          <select v-model="category" class="filter-select" aria-label="按操作类别筛选" @change="load"><option value="">全部类别</option><option v-for="item in categories" :key="item" :value="item">{{ item }}</option></select>
+          <UiSelect v-model="category" aria-label="按操作类别筛选" :options="[{ value: '', label: '全部类别' }, ...categories.map(item => ({ value: item, label: item }))]" @change="load" />
           <label class="search-box"><span>⌕</span><input v-model="query" placeholder="搜索操作人、详情或学校" /></label>
           <button class="ui-btn" type="submit" :disabled="loading">搜索</button>
         </form>

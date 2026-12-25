@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { passwordError } from '../utils/passwordPolicy'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ApiError } from '../api/client'
 import { getRegistrationStatus, getSchoolRegistrationStatus, listRegistrationRegions, registerSchool, registerTeacher } from '../api/campusrelay'
@@ -66,7 +67,7 @@ function validateTeacher(): string {
   if (!teacherForm.school_code.trim()) return '请输入学校提供的学校注册码。'
   if (teacherForm.username.trim().length < 3) return '登录账号至少需要 3 个字符。'
   if (!teacherForm.display_name.trim()) return '请填写姓名。'
-  if (teacherForm.password.length < 12) return '密码至少需要 12 个字符。'
+  if (passwordError(teacherForm.password)) return passwordError(teacherForm.password)
   if (teacherForm.password !== teacherForm.confirm) return '两次输入的密码不一致。'
   return ''
 }
@@ -76,7 +77,7 @@ function validateSchool(): string {
   if (!postcodePreview.value) return '未找到该区县的邮政编码，请重新选择区县。'
   if (schoolForm.username.trim().length < 3) return '管理员登录账号至少需要 3 个字符。'
   if (!schoolForm.display_name.trim()) return '请填写管理员姓名。'
-  if (schoolForm.password.length < 12) return '密码至少需要 12 个字符。'
+  if (passwordError(schoolForm.password)) return passwordError(schoolForm.password)
   if (schoolForm.password !== schoolForm.confirm) return '两次输入的密码不一致。'
   return ''
 }
@@ -215,7 +216,7 @@ const canLogin = computed(() => result.value !== null && ['auto_approved', 'appr
             </div>
             <label class="ui-field"><span>姓名</span><input v-model="teacherForm.display_name" maxlength="60" placeholder="在平台中显示的名称" /></label>
             <div class="ui-form-grid two">
-              <label class="ui-field"><span>密码</span><input v-model="teacherForm.password" type="password" autocomplete="new-password" maxlength="256" placeholder="至少 12 个字符" /></label>
+              <label class="ui-field"><span>密码</span><input v-model="teacherForm.password" type="password" autocomplete="new-password" maxlength="256" placeholder="至少 6 位，同时包含英文字母和数字" /></label>
               <label class="ui-field"><span>确认密码</span><input v-model="teacherForm.confirm" type="password" autocomplete="new-password" maxlength="256" placeholder="再次输入密码" /></label>
             </div>
             <p class="form-hint">每校每日前 10 个符合条件的教师注册会自动激活，其余申请由管理员审核。</p>
@@ -232,9 +233,9 @@ const canLogin = computed(() => result.value !== null && ['auto_approved', 'appr
             </div>
             <div v-if="regionsError" class="ui-alert error"><span>{{ regionsError }} <button type="button" @click="loadRegions">重试</button></span></div>
             <div class="ui-form-grid two">
-              <label class="ui-field"><span>学校所在省份</span><select v-model="provinceCode" :disabled="regionsLoading"><option value="" disabled>{{ regionsLoading ? '正在加载地区…' : '请选择省份' }}</option><option v-for="item in provinceOptions" :key="item.code" :value="item.code">{{ item.name }}</option></select></label>
-              <label class="ui-field"><span>地市</span><select v-model="cityCode" :disabled="!provinceCode"><option value="" disabled>请选择地市</option><option v-for="item in cityOptions" :key="item.code" :value="item.code">{{ item.name }}</option></select></label>
-              <label class="ui-field"><span>区县</span><select v-model="districtCode" :disabled="!cityCode"><option value="" disabled>请选择区县</option><option v-for="item in districtOptions" :key="item.code" :value="item.code">{{ item.name }}</option></select></label>
+              <label class="ui-field"><span>学校所在省份</span><UiSelect v-model="provinceCode" :disabled="regionsLoading" :placeholder="regionsLoading ? '正在加载地区…' : '请选择省份'" :options="provinceOptions.map(item => ({ value: item.code, label: item.name }))" aria-label="学校所在省份" /></label>
+              <label class="ui-field"><span>地市</span><UiSelect v-model="cityCode" :disabled="!provinceCode" placeholder="请选择地市" :options="cityOptions.map(item => ({ value: item.code, label: item.name }))" aria-label="地市" /></label>
+              <label class="ui-field"><span>区县</span><UiSelect v-model="districtCode" :disabled="!cityCode" placeholder="请选择区县" :options="districtOptions.map(item => ({ value: item.code, label: item.name }))" aria-label="区县" /></label>
               <label class="ui-field"><span>自动匹配邮政编码（不可修改）</span><input :value="postcodePreview" readonly aria-readonly="true" placeholder="选择区县后自动显示" /></label>
             </div>
             <p class="form-hint">邮政编码由所选区县自动匹配，不能手动修改；学校注册码将在审核通过后按「SCH-邮编+2位学校顺序」生成。台湾金门县等暂不支持的个别区县不在列表中。</p>
@@ -247,7 +248,7 @@ const canLogin = computed(() => result.value !== null && ['auto_approved', 'appr
               <label class="ui-field"><span>管理员姓名</span><input v-model="schoolForm.display_name" maxlength="60" placeholder="学校管理员姓名" /></label>
             </div>
             <div class="ui-form-grid two">
-              <label class="ui-field"><span>密码</span><input v-model="schoolForm.password" type="password" autocomplete="new-password" maxlength="256" placeholder="至少 12 个字符" /></label>
+              <label class="ui-field"><span>密码</span><input v-model="schoolForm.password" type="password" autocomplete="new-password" maxlength="256" placeholder="至少 6 位，同时包含英文字母和数字" /></label>
               <label class="ui-field"><span>确认密码</span><input v-model="schoolForm.confirm" type="password" autocomplete="new-password" maxlength="256" placeholder="再次输入密码" /></label>
             </div>
             <p class="form-hint">提交申请不会立即创建学校或账号；服务器管理员审核通过后才会生效。学校注册码由系统在审核通过时生成。</p>

@@ -16,6 +16,7 @@ const router = createRouter({
         { path: 'server-admins', name: 'server-admins', component: () => import('../views/ServerAdmins.vue'), meta: { title: '服务器管理员', superOnly: true } },
         { path: 'review-center', name: 'review-center', component: () => import('../views/ReviewCenter.vue'), meta: { title: '审核中心', platformOnly: true } },
         { path: 'user-manage', name: 'user-manage', component: () => import('../views/UserManage.vue'), meta: { title: '账号管理', platformOnly: true } },
+        { path: 'school-users', name: 'school-users', component: () => import('../views/SchoolUsersView.vue'), meta: { title: '普通用户管理', schoolAdminOnly: true } },
         { path: 'audit-logs', name: 'audit-logs', component: () => import('../views/AuditLogView.vue'), meta: { title: '操作审计日志', schoolAdminOnly: true } },
         { path: 'class-manage', name: 'class-manage', component: () => import('../views/ClassroomManage.vue'), meta: { title: '班级管理' } },
         { path: 'device-manage', name: 'device-manage', component: () => import('../views/DeviceManage.vue'), meta: { title: '设备管理' } },

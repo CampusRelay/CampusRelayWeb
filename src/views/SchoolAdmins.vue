@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { passwordError } from '../utils/passwordPolicy'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { addSchoolAdmin, listSchoolAdmins, removeSchoolAdmin, updateSchoolAdmin } from '../api/campusrelay'
 import type { SchoolAdmin } from '../api/campusrelay'
@@ -55,7 +56,7 @@ async function saveAdd() {
   if (saving.value) return
   if (!addForm.school_id) { addError.value = '请选择所属学校。'; return }
   if (addForm.username.trim().length < 3) { addError.value = '登录账号至少需要 3 个字符。'; return }
-  if (addForm.password && addForm.password.length < 12) { addError.value = '新账号密码至少需要 12 个字符。'; return }
+  if (addForm.password && passwordError(addForm.password)) { addError.value = passwordError(addForm.password); return }
   saving.value = true; addError.value = ''
   try {
     const data = await addSchoolAdmin({
@@ -85,7 +86,7 @@ async function saveEdit() {
   if (!current) return
   if (editForm.username.trim().length < 3) { editError.value = '登录账号至少需要 3 个字符。'; return }
   if (!editForm.display_name.trim()) { editError.value = '请填写显示名称。'; return }
-  if (editForm.password && editForm.password.length < 12) { editError.value = '新密码至少需要 12 个字符。'; return }
+  if (editForm.password && passwordError(editForm.password)) { editError.value = passwordError(editForm.password); return }
   saving.value = true; editError.value = ''
   try {
     const payload: { username: string; display_name: string; password?: string } = { username: editForm.username.trim(), display_name: editForm.display_name.trim() }
@@ -129,7 +130,7 @@ async function confirmRemove() {
       <div class="list-heading">
         <div><h3>学校管理员列表</h3><p>显示 {{ filteredAdmins.length }} 名 · 按学校查看和管理</p></div>
         <div class="list-tools">
-          <select v-model="schoolFilter" class="ui-select" aria-label="按学校筛选"><option value="">全部学校</option><option v-for="school in schools" :key="school.id" :value="school.id">{{ school.name }}</option></select>
+          <UiSelect v-model="schoolFilter" aria-label="按学校筛选" :options="[{ value: '', label: '全部学校' }, ...schools.map(school => ({ value: school.id, label: school.name }))]" @change="load" />
           <label class="search-box"><span>⌕</span><input v-model="searchKeyword" placeholder="搜索姓名、账号或学校" /></label>
           <button class="ui-btn ui-btn-sm" type="button" :disabled="loading" @click="load">{{ loading ? '加载中…' : '刷新' }}</button>
         </div>
@@ -153,10 +154,10 @@ async function confirmRemove() {
 
     <AppModal v-if="addOpen" title="添加学校管理员" subtitle="填写已有用户名可以直接提升为该校的学校管理员；填写显示名称和密码则会创建新账号。" @close="addOpen = false">
       <div v-if="addError" class="ui-alert error">{{ addError }}</div>
-      <label class="ui-field"><span>所属学校</span><select v-model="addForm.school_id"><option value="" disabled>请选择学校</option><option v-for="school in activeSchools" :key="school.id" :value="school.id">{{ school.name }} · {{ school.code }}</option></select></label>
+      <label class="ui-field"><span>所属学校</span><UiSelect v-model="addForm.school_id" placeholder="请选择学校" :options="activeSchools.map(school => ({ value: school.id, label: school.name + ' · ' + school.code }))" aria-label="所属学校" /></label>
       <label class="ui-field"><span>登录账号</span><input v-model="addForm.username" maxlength="32" autocomplete="off" placeholder="已有用户名或新管理员用户名" /></label>
-      <div class="ui-form-grid two"><label class="ui-field"><span>显示名称</span><input v-model="addForm.display_name" maxlength="100" placeholder="创建新账号时填写" /></label><label class="ui-field"><span>初始密码</span><input v-model="addForm.password" type="password" maxlength="256" autocomplete="new-password" placeholder="创建新账号时至少 12 位" /></label></div>
-      <p class="form-hint">如果账号已存在，会保留原密码与姓名，只在选定学校新增学校管理员身份；如果是新账号，显示名称和至少 12 位密码为必填。</p>
+      <div class="ui-form-grid two"><label class="ui-field"><span>显示名称</span><input v-model="addForm.display_name" maxlength="100" placeholder="创建新账号时填写" /></label><label class="ui-field"><span>初始密码</span><input v-model="addForm.password" type="password" maxlength="256" autocomplete="new-password" placeholder="创建新账号时至少 6 位，同时包含英文字母和数字" /></label></div>
+      <p class="form-hint">如果账号已存在，会保留原密码与姓名，只在选定学校新增学校管理员身份；如果是新账号，显示名称和至少 6 位、同时包含英文字母和数字的密码为必填。</p>
       <template #footer><button class="ui-btn" type="button" :disabled="saving" @click="addOpen = false">取消</button><button class="ui-btn ui-btn-primary" type="button" :disabled="saving" @click="saveAdd">{{ saving ? '正在添加…' : '添加学校管理员' }}</button></template>
     </AppModal>
 
@@ -164,7 +165,7 @@ async function confirmRemove() {
       <div v-if="editError" class="ui-alert error">{{ editError }}</div>
       <label class="ui-field"><span>登录账号</span><input v-model="editForm.username" maxlength="32" autocomplete="off" /></label>
       <label class="ui-field"><span>显示名称</span><input v-model="editForm.display_name" maxlength="100" /></label>
-      <label class="ui-field"><span>新密码（可选）</span><input v-model="editForm.password" type="password" maxlength="256" autocomplete="new-password" placeholder="不修改请留空；填写则至少 12 位" /></label>
+      <label class="ui-field"><span>新密码（可选）</span><input v-model="editForm.password" type="password" maxlength="256" autocomplete="new-password" placeholder="不修改请留空；填写则至少 6 位，同时包含英文字母和数字" /></label>
       <p class="form-hint">修改密码后，该管理员现有的登录会话会立即失效，需要重新登录。</p>
       <template #footer><button class="ui-btn" type="button" :disabled="saving" @click="editOpen = false">取消</button><button class="ui-btn ui-btn-primary" type="button" :disabled="saving" @click="saveEdit">{{ saving ? '正在保存…' : '保存修改' }}</button></template>
     </AppModal>

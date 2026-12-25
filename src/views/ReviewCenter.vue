@@ -103,9 +103,7 @@ async function submitReject() {
     <section class="content-card management-card">
       <div class="list-heading">
         <div><h3>{{ currentTitle }}</h3><p>当前筛选下共 {{ currentRows.length }} 条记录</p></div>
-        <select v-model="statusFilter" class="ui-select" @change="load">
-          <option value="pending">待审核</option><option value="approved">已通过</option><option value="rejected">已拒绝</option><option v-if="tab !== 'school'" value="auto_approved">自动通过</option><option value="all">全部</option>
-        </select>
+        <UiSelect v-model="statusFilter" :options="[{ value: 'pending', label: '待审核' }, { value: 'approved', label: '已通过' }, { value: 'rejected', label: '已拒绝' }, ...(tab !== 'school' ? [{ value: 'auto_approved', label: '自动通过' }] : []), { value: 'all', label: '全部' }]" aria-label="审核状态筛选" @change="load" />
       </div>
       <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="load">重试</button></div>
       <div class="table-scroll">

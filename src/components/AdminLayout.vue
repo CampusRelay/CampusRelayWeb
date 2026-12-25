@@ -39,6 +39,7 @@ const navGroups = computed<NavGroup[]>(() => {
       items.push({ name: '班级管理', icon: '▦', path: '/class-manage' })
     }
     if (isPlatform.value || ['owner', 'admin'].includes(activeSchool.value.role)) {
+      items.push({ name: '用户管理', icon: '♙', path: '/school-users' })
       items.push({ name: '设备管理', icon: '▣', path: '/device-manage' })
       items.push({ name: '诊断日志', icon: '☷', path: '/device-diagnostics' })
     }
@@ -85,16 +86,14 @@ watch(isPlatform, async (value) => {
   try { await loadSchools() } catch { /* 学校管理页会显示具体错误 */ }
 }, { immediate: true })
 
-async function onSchoolChange(event: Event) {
-  const select = event.target as HTMLSelectElement
-  const schoolId = Number(select.value)
+async function onSchoolChange(value: string | number | null | undefined) {
+  const schoolId = Number(value)
   if (!schoolId || schoolId === activeSchool.value?.school_id) return
   switching.value = true
   try {
     await auth.selectSchool(schoolId)
     notify(`已切换到 ${activeSchool.value?.school_name || '所选学校'}`, 'info')
   } catch (error) {
-    select.value = String(activeSchool.value?.school_id || '')
     notify(error instanceof Error ? error.message : '切换学校失败', 'error')
   } finally { switching.value = false }
 }
@@ -174,15 +173,7 @@ async function handleLogout() {
         <div class="topbar-right">
           <label v-if="availableSchools.length" class="school-switcher">
             <span class="switcher-label">{{ isPlatform ? '学校工作台' : '当前学校' }}</span>
-            <select
-              :value="activeSchool?.school_id || ''"
-              :disabled="switching || schoolsLoading"
-              aria-label="选择当前学校"
-              @change="onSchoolChange"
-            >
-              <option v-if="isPlatform && !activeSchool" value="" disabled>选择学校</option>
-              <option v-for="school in availableSchools" :key="school.id" :value="school.id">{{ school.name }}</option>
-            </select>
+            <UiSelect :model-value="activeSchool?.school_id || ''" :disabled="switching || schoolsLoading" aria-label="选择当前学校" placeholder="选择学校" :options="availableSchools.map(school => ({ value: school.id, label: school.name }))" @update:model-value="onSchoolChange" />
           </label>
           <div class="environment-label">
             <span class="environment-dot"></span>

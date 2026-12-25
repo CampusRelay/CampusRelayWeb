@@ -102,7 +102,7 @@ async function copyCode(code: string) {
       <section class="content-card management-card">
         <div class="list-heading">
           <div><h3>{{ activeSchool.school_name }} · 班级列表</h3><p>显示 {{ visibleClassrooms.length }} 个班级{{ canManage ? ' · 管理员可管理' : '' }}</p></div>
-          <div class="list-tools"><label class="search-box"><span>⌕</span><input v-model="searchText" placeholder="搜索班级名称、年级或代码" /></label><label class="check-label"><input v-model="showInactive" type="checkbox" /> 显示已停用</label></div>
+          <div class="list-tools"><label class="search-box"><span>⌕</span><input v-model="searchText" placeholder="搜索班级名称、年级或代码" /></label><UiCheckbox v-model="showInactive">显示已停用</UiCheckbox></div>
         </div>
         <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="load">重试</button></div>
         <div class="table-scroll"><table class="data-table">

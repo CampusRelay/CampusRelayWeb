@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAuth } from '../stores/auth'
-import { bindDevice, listClassrooms, listDevices, unbindDevice } from '../api/campusrelay'
+import { bindDevice, deleteDevice, listClassrooms, listDevices, unbindDevice } from '../api/campusrelay'
 import type { Classroom, Device } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
 import AppModal from '../components/AppModal.vue'
@@ -18,7 +18,10 @@ const searchText = ref('')
 const bindTarget = ref<Device | null>(null)
 const bindClassroomId = ref<number | ''>('')
 const unbindTarget = ref<Device | null>(null)
+const deleteTarget = ref<Device | null>(null)
 const acting = ref(false)
+function deviceState(item: Device) { return !item.classroom_id ? 'unbound' : item.online ? 'online' : 'offline' }
+function deviceStateLabel(item: Device) { return deviceState(item) === 'online' ? '在线' : deviceState(item) === 'offline' ? '离线' : '未绑定' }
 
 const activeClassrooms = computed(() => classrooms.value.filter((item) => item.status === 'active'))
 const boundCount = computed(() => devices.value.filter((item) => item.classroom_id !== null).length)
@@ -47,6 +50,13 @@ onMounted(() => { refreshTimer = window.setInterval(async () => {
 }, 10000) })
 onBeforeUnmount(() => { if (refreshTimer !== undefined) window.clearInterval(refreshTimer) })
 
+async function confirmDelete() {
+  if (!deleteTarget.value || acting.value) return
+  acting.value = true
+  try { await deleteDevice(deleteTarget.value.id); notify('设备已删除'); deleteTarget.value = null; await load() }
+  catch (error) { notify(error instanceof Error ? error.message : '删除设备失败', 'error') }
+  finally { acting.value = false }
+}
 function openBind(device: Device) { bindTarget.value = device; bindClassroomId.value = '' }
 async function confirmBind() {
   if (!bindTarget.value || !bindClassroomId.value || acting.value) return
@@ -85,9 +95,9 @@ async function confirmUnbind() {
               <td><div class="entity-cell"><span class="entity-avatar square">▣</span><div><strong>{{ item.name }}</strong></div></div></td>
               <td>{{ typeLabels[item.device_type] || item.device_type }}</td>
               <td><span v-if="item.classroom_name" class="status-chip info">{{ item.classroom_name }}</span><span v-else class="status-chip muted">未绑定</span><small v-if="item.bound_at" class="cell-note">绑定于 {{ fmt(item.bound_at) }}</small></td>
-              <td><span class="status-chip" :class="item.online ? 'approved' : 'muted'"><span class="online-dot" :class="{ online: item.online }"></span>{{ item.online ? '在线' : '离线' }}</span><small v-if="item.status !== 'active'" class="cell-note">设备已停用</small></td>
+              <td><span class="status-chip" :class="deviceState(item) === 'online' ? 'approved' : deviceState(item) === 'offline' ? 'rejected' : 'muted'"><span class="device-state-dot" :class="deviceState(item)"></span>{{ deviceStateLabel(item) }}</span><small v-if="item.status !== 'active'" class="cell-note">设备已停用</small></td>
               <td>{{ item.last_seen_at ? fmt(item.last_seen_at) : '尚未连接' }}</td>
-              <td><div class="row-actions"><button v-if="!item.classroom_id" class="ui-btn ui-btn-primary ui-btn-sm" type="button" @click="openBind(item)">绑定班级</button><button v-else class="ui-btn ui-btn-danger-ghost ui-btn-sm" type="button" @click="unbindTarget = item">解除绑定</button></div></td>
+              <td><div class="row-actions"><button v-if="!item.classroom_id" class="ui-btn ui-btn-primary ui-btn-sm" type="button" @click="openBind(item)">绑定班级</button><button v-else class="ui-btn ui-btn-danger-ghost ui-btn-sm" type="button" @click="unbindTarget = item">解除绑定</button><button class="ui-btn ui-btn-danger-ghost ui-btn-sm" type="button" @click="deleteTarget = item">删除设备</button></div></td>
             </tr>
           </tbody>
         </table></div>
@@ -95,9 +105,16 @@ async function confirmUnbind() {
     </template>
 
     <AppModal v-if="bindTarget" :title="`绑定 ${bindTarget.name}`" subtitle="选择要绑定的启用班级。" @close="bindTarget = null">
-      <label class="ui-field"><span>目标班级</span><select v-model="bindClassroomId"><option value="" disabled>请选择班级</option><option v-for="item in activeClassrooms" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+      <label class="ui-field"><span>目标班级</span><UiSelect v-model="bindClassroomId" :options="activeClassrooms.map(item => ({ value: item.id, label: item.name, dot: item.device_status || 'unbound', description: item.device_status === 'online' ? '在线' : item.device_status === 'offline' ? '离线' : '未绑定' }))" placeholder="请选择班级" /></label>
       <template #footer><button class="ui-btn" type="button" :disabled="acting" @click="bindTarget = null">取消</button><button class="ui-btn ui-btn-primary" type="button" :disabled="acting || !bindClassroomId" @click="confirmBind">{{ acting ? '正在绑定…' : '确认绑定' }}</button></template>
     </AppModal>
+    <ConfirmModal :open="!!deleteTarget" title="删除这个设备？" :message="`「${deleteTarget?.name || ''}」将被删除并解除班级绑定，当前连接会断开，历史投递记录仍会保留。`" confirm-text="确认删除" danger :loading="acting" @confirm="confirmDelete" @cancel="deleteTarget = null" />
     <ConfirmModal :open="!!unbindTarget" title="解除设备绑定？" :message="`「${unbindTarget?.name || ''}」将不再接收当前班级的消息。解绑后可以在设备列表中重新绑定其他班级。`" confirm-text="确认解绑" danger :loading="acting" @confirm="confirmUnbind" @cancel="unbindTarget = null" />
   </div>
 </template>
+<style scoped>
+.device-state-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; background:#a2adbc; }
+.device-state-dot.online { background:#27ad74; }
+.device-state-dot.offline { background:#e55b5b; }
+.device-state-dot.unbound { background:#a2adbc; }
+</style>

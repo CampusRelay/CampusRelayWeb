@@ -36,7 +36,7 @@ function fmt(value: string) { return new Date(value).toLocaleString('zh-CN', { m
         <article v-for="report in reports" :key="report.id" class="diagnostic-report">
           <header>
             <div><h3>{{ report.device_name }}</h3><p>{{ report.classroom_name || '未绑定班级' }} · 客户端 v{{ report.app_version || '未知' }} · {{ fmt(report.reported_at) }}</p></div>
-            <span class="status-chip" :class="report.online ? 'approved' : 'muted'">{{ report.online ? '在线' : '离线' }}</span>
+            <span class="status-chip" :class="!report.classroom_name ? 'muted' : report.online ? 'approved' : 'rejected'"><span class="device-state-dot" :class="!report.classroom_name ? 'unbound' : report.online ? 'online' : 'offline'"></span>{{ !report.classroom_name ? '未绑定' : report.online ? '在线' : '离线' }}</span>
           </header>
           <details><summary>查看诊断日志</summary><pre class="diagnostic-log">{{ report.logs }}</pre></details>
         </article>
@@ -44,3 +44,10 @@ function fmt(value: string) { return new Date(value).toLocaleString('zh-CN', { m
     </section>
   </div>
 </template>
+
+<style scoped>
+.device-state-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; background:#a2adbc; }
+.device-state-dot.online { background:#27ad74; }
+.device-state-dot.offline { background:#e55b5b; }
+.device-state-dot.unbound { background:#a2adbc; }
+</style>
