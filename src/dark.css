@@ -1114,8 +1114,8 @@ html[data-theme="dark"] .delivery-chip.delivered {
 }
 
 html[data-theme="dark"] .delivery-chip.acknowledged {
-  color: #e0ebe7;
-  background: #1b1f27;
+  color: #72d6aa;
+  background: #173b2d;
 }
 
 html[data-theme="dark"] .delivery-chip.failed {
