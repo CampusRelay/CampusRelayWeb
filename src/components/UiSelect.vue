@@ -60,9 +60,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocument))
 
 <style scoped>
 .cr-select { position: relative; width: 100%; color: var(--text); font: inherit; }
-.cr-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .16s, box-shadow .16s; }
+.cr-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--field-border); border-radius: 11px; background: var(--field-bg); color: var(--field-text); font: inherit; text-align: left; cursor: pointer; transition: border-color .16s, box-shadow .16s; }
 .cr-select-trigger:hover, .cr-select.open .cr-select-trigger { border-color: var(--primary); }
-.cr-select.open .cr-select-trigger { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent); }
+.cr-select.open .cr-select-trigger { background: var(--field-focus-bg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent); }
 .cr-select-trigger:disabled { cursor: not-allowed; opacity: .55; }
 .cr-select-value { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cr-select-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

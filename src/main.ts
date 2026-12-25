@@ -1,3 +1,4 @@
+import '@fontsource-variable/manrope'
 import { createApp } from 'vue'
 import './style.css'
 import './dark.css'

@@ -28,9 +28,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocument))
 
 <style scoped>
 .cr-combo { position: relative; width: 100%; }
-.cr-combo-control { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 42px; padding: 0 7px 0 12px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); transition: border-color .16s, box-shadow .16s; }
-.cr-combo-control:focus-within, .cr-combo-control.open { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent); }
-.cr-combo-control input { flex: 1; min-width: 0; padding: 8px 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; }
+.cr-combo-control { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 42px; padding: 0 7px 0 12px; border: 1px solid var(--field-border); border-radius: 11px; background: var(--field-bg); transition: border-color .16s, box-shadow .16s; }
+.cr-combo-control:focus-within, .cr-combo-control.open { border-color: var(--primary); background: var(--field-focus-bg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent); }
+.cr-combo-control input { flex: 1; min-width: 0; padding: 8px 0; border: 0; outline: none; background: transparent; color: var(--field-text); font: inherit; }
 .cr-combo-control button { width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 17px; cursor: pointer; }
 .cr-combo-control button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
 .cr-combo-control.disabled { opacity: .55; }

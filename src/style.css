@@ -1,7 +1,7 @@
 /* CampusRelay 管理端 — 系统字体优先，避免依赖外部字体服务 */
 
 :root {
-  font-family: 'DM Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: 'Manrope Variable', 'DM Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #263247;
   background: #f6f7fb;
   font-synthesis: none;
@@ -905,7 +905,7 @@ button:disabled {
   border-radius: 5px;
   color: #7985c9;
   background: #f3f4ff;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Manrope Variable', 'DM Sans', sans-serif;
   font-size: 10px;
 }
 
@@ -1999,3 +1999,7 @@ html[data-theme="dark"] input:autofill {
   -webkit-box-shadow: 0 0 0 1000px #161920 inset !important;
 }
 html[data-theme="dark"] input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #212630 inset !important; }
+
+
+:root { --field-bg: #fbfcfe; --field-border: #e2e6ef; --field-text: #2c374d; --field-focus-bg: #fff; }
+html[data-theme="dark"] { --field-bg: #161920; --field-border: #313d59; --field-text: #e0e4eb; --field-focus-bg: #212630; }
