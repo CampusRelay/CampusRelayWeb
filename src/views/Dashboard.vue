@@ -39,9 +39,9 @@ const quickLinks = computed(() => {
   ]
   return [
     { title: '班级管理', note: '查看、创建与管理班级', icon: '▦', tone: 'purple', to: '/class-manage' },
-    { title: '设备管理', note: auth.canManageSchool.value ? '登记与绑定教室设备' : '设备由学校管理员维护', icon: '▣', tone: 'green', to: '/device-manage', hide: !auth.canManageSchool.value },
+    { title: '设备管理', note: auth.canManageSchool.value ? '查看设备并生成安装码' : '生成设备安装码', icon: '▣', tone: 'green', to: '/device-manage' },
     { title: '消息中心', note: '向教室设备发送消息', icon: '✉', tone: 'blue', to: '/message-center' },
-  ].filter((item) => !item.hide)
+  ]
 })
 
 function fmt(value?: string | null) {

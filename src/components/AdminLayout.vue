@@ -38,9 +38,9 @@ const navGroups = computed<NavGroup[]>(() => {
     if (isPlatform.value || ['owner', 'admin', 'teacher'].includes(activeSchool.value.role)) {
       items.push({ name: '班级管理', icon: '▦', path: '/class-manage' })
     }
+    items.push({ name: '设备管理', icon: '▣', path: '/device-manage' })
     if (isPlatform.value || ['owner', 'admin'].includes(activeSchool.value.role)) {
       items.push({ name: '用户管理', icon: '♙', path: '/school-users' })
-      items.push({ name: '设备管理', icon: '▣', path: '/device-manage' })
       items.push({ name: '诊断日志', icon: '☷', path: '/device-diagnostics' })
     }
     if (!isPlatform.value && ['owner', 'admin'].includes(activeSchool.value.role)) {

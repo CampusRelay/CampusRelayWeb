@@ -61,7 +61,7 @@ async function load() {
   } catch (error) { loadError.value = error instanceof Error ? error.message : '加载设备失败' }
   finally { loading.value = false }
 }
-watch(() => activeSchool.value?.school_id, load, { immediate: true })
+watch(() => activeSchool.value?.school_id, () => { enrollmentCode.value = ''; enrollmentExpiry.value = ''; load() }, { immediate: true })
 let refreshTimer: number | undefined
 onMounted(() => { refreshTimer = window.setInterval(async () => {
   if (!activeSchool.value || !canManage.value) return
@@ -96,12 +96,12 @@ async function confirmUnbind() {
 <template>
   <div class="management-page">
     <section class="page-heading">
-      <div><div class="eyebrow">CLASSROOM DEVICES</div><h1>设备管理</h1><p>首次连接教室客户端时，需要使用学校管理员生成的“设备安装码”。安装码 15 分钟内有效且只能使用一次；设备注册后会自动绑定班级，设备密钥只保存在教室电脑本机。</p></div>
+      <div><div class="eyebrow">CLASSROOM DEVICES</div><h1>设备管理</h1><p>首次连接教室客户端时，需要使用学校成员生成的“设备安装码”。安装码 15 分钟内有效且只能使用一次；设备注册后会自动绑定班级，设备密钥只保存在教室电脑本机。普通用户可以生成安装码，设备列表与绑定操作由学校管理员管理。</p></div>
     </section>
     <div v-if="!activeSchool" class="context-notice"><div><strong>还没有进入学校</strong><p>请在页面顶部的「学校工作台」下拉框选择一所学校。</p></div></div>
-    <div v-else-if="!canManage" class="context-notice"><div><strong>需要学校管理员权限</strong><p>当前账号可以管理班级和消息；设备绑定由学校管理员查看。</p></div></div>
     <template v-else>
-      <section class="mini-stats"><div><span>设备总数</span><strong>{{ devices.length }}</strong></div><div><span>已绑定班级</span><strong>{{ boundCount }}</strong></div><div><span>待绑定</span><strong>{{ devices.length - boundCount }}</strong></div><div><span>在线设备</span><strong>{{ onlineCount }}</strong></div></section>
+      <div v-if="!canManage" class="context-notice"><div><strong>普通用户权限</strong><p>你可以为当前学校生成一次性设备安装码。设备列表、绑定、解绑和删除仅学校管理员可用。</p></div></div>
+      <section v-if="canManage" class="mini-stats"><div><span>设备总数</span><strong>{{ devices.length }}</strong></div><div><span>已绑定班级</span><strong>{{ boundCount }}</strong></div><div><span>待绑定</span><strong>{{ devices.length - boundCount }}</strong></div><div><span>在线设备</span><strong>{{ onlineCount }}</strong></div></section>
       <section class="content-card management-card enrollment-card">
         <div class="list-heading">
           <div><h3>添加新设备</h3><p>点击生成设备安装码，然后到教室客户端的「设备安装码」中输入。安装码 15 分钟内有效、仅可使用一次，注册成功后立即失效。</p></div>
@@ -112,7 +112,7 @@ async function confirmUnbind() {
           <button class="ui-btn" type="button" @click="copyEnrollmentCode">复制安装码</button>
         </div>
       </section>
-      <section class="content-card management-card">
+      <section v-if="canManage" class="content-card management-card">
         <div class="list-heading"><div><h3>{{ activeSchool.school_name }} · 设备列表</h3><p>显示 {{ visibleDevices.length }} 台设备 · 在线状态每 10 秒刷新</p></div><label class="search-box"><span>⌕</span><input v-model="searchText" placeholder="搜索设备名称或班级" /></label></div>
         <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="load">重试</button></div>
         <div class="table-scroll"><table class="data-table">
