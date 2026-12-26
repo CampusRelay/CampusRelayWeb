@@ -3,6 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import { notify } from '../composables/useToast'
+import packageJson from '../../package.json'
+
+const webVersion = packageJson.version
 
 const router = useRouter()
 const auth = useAuth()
@@ -69,7 +72,7 @@ async function doLogout() {
           <li><span class="health-orb" :class="health"></span><div><strong>CampusRelay API</strong><small>{{ health === 'ok' ? '服务运行正常' : health === 'checking' ? '正在检查…' : '暂时无法连接' }}</small></div></li>
           <li><span class="health-orb" :class="database"></span><div><strong>PostgreSQL 数据库</strong><small>{{ database === 'ok' ? '数据库连接正常' : database === 'checking' ? '正在检查…' : '数据库连接异常' }}</small></div></li>
         </ul>
-        <div class="about-line"><span>CampusRelay Web</span><span>版本 1.0.0</span></div>
+        <div class="about-line"><span>CampusRelay Web</span><span>版本 {{ webVersion }}</span></div>
       </section>
     </div>
 
