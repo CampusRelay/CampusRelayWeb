@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAuth } from '../stores/auth'
-import { bindDevice, deleteDevice, listClassrooms, listDevices, unbindDevice } from '../api/campusrelay'
+import { bindDevice, createDeviceEnrollmentCode, deleteDevice, listClassrooms, listDevices, unbindDevice } from '../api/campusrelay'
 import type { Classroom, Device } from '../api/campusrelay'
 import { notify } from '../composables/useToast'
 import AppModal from '../components/AppModal.vue'
@@ -20,6 +20,9 @@ const bindClassroomId = ref<number | ''>('')
 const unbindTarget = ref<Device | null>(null)
 const deleteTarget = ref<Device | null>(null)
 const acting = ref(false)
+const enrollmentCode = ref('')
+const enrollmentExpiry = ref('')
+const codeLoading = ref(false)
 function deviceState(item: Device) { return !item.classroom_id ? 'unbound' : item.online ? 'online' : 'offline' }
 function deviceStateLabel(item: Device) { return deviceState(item) === 'online' ? '在线' : deviceState(item) === 'offline' ? '离线' : '未绑定' }
 
@@ -32,6 +35,22 @@ const visibleDevices = computed(() => {
 })
 const typeLabels: Record<string, string> = { display: '显示设备', computer: '教室电脑', projector: '投影设备', audio: '音频设备', other: '其他设备' }
 function fmt(value?: string | null) { return value ? new Date(value).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—' }
+async function createEnrollmentCode() {
+  if (codeLoading.value) return
+  codeLoading.value = true
+  try {
+    const data = await createDeviceEnrollmentCode()
+    enrollmentCode.value = data.code
+    enrollmentExpiry.value = data.expires_at
+    notify('设备安装码已生成，请复制到教室客户端使用')
+  } catch (error) { notify(error instanceof Error ? error.message : '生成安装码失败', 'error') }
+  finally { codeLoading.value = false }
+}
+async function copyEnrollmentCode() {
+  if (!enrollmentCode.value) return
+  try { await navigator.clipboard.writeText(enrollmentCode.value); notify('已复制设备安装码', 'info') }
+  catch { notify('复制失败，请手动选择安装码复制', 'error') }
+}
 
 async function load() {
   if (!activeSchool.value || !canManage.value) { devices.value = []; classrooms.value = []; return }
@@ -77,12 +96,22 @@ async function confirmUnbind() {
 <template>
   <div class="management-page">
     <section class="page-heading">
-      <div><div class="eyebrow">CLASSROOM DEVICES</div><h1>设备管理</h1><p>教室客户端填写服务器地址后会自动注册设备，设备 ID 与序列号由服务器生成，无需人工填写或管理。设备绑定到班级后会显示在下方列表。</p></div>
+      <div><div class="eyebrow">CLASSROOM DEVICES</div><h1>设备管理</h1><p>首次连接教室客户端时，需要使用学校管理员生成的“设备安装码”。安装码 15 分钟内有效且只能使用一次；设备注册后会自动绑定班级，设备密钥只保存在教室电脑本机。</p></div>
     </section>
     <div v-if="!activeSchool" class="context-notice"><div><strong>还没有进入学校</strong><p>请在页面顶部的「学校工作台」下拉框选择一所学校。</p></div></div>
     <div v-else-if="!canManage" class="context-notice"><div><strong>需要学校管理员权限</strong><p>当前账号可以管理班级和消息；设备绑定由学校管理员查看。</p></div></div>
     <template v-else>
       <section class="mini-stats"><div><span>设备总数</span><strong>{{ devices.length }}</strong></div><div><span>已绑定班级</span><strong>{{ boundCount }}</strong></div><div><span>待绑定</span><strong>{{ devices.length - boundCount }}</strong></div><div><span>在线设备</span><strong>{{ onlineCount }}</strong></div></section>
+      <section class="content-card management-card enrollment-card">
+        <div class="list-heading">
+          <div><h3>添加新设备</h3><p>点击生成设备安装码，然后到教室客户端的「设备安装码」中输入。安装码 15 分钟内有效、仅可使用一次，注册成功后立即失效。</p></div>
+          <button class="ui-btn ui-btn-primary" type="button" :disabled="codeLoading" @click="createEnrollmentCode">{{ codeLoading ? '正在生成…' : '生成设备安装码' }}</button>
+        </div>
+        <div v-if="enrollmentCode" class="enrollment-code-box">
+          <div><span class="cell-note">一次性设备安装码</span><code class="enrollment-code">{{ enrollmentCode }}</code><small class="cell-note">到期时间：{{ fmt(enrollmentExpiry) }}</small></div>
+          <button class="ui-btn" type="button" @click="copyEnrollmentCode">复制安装码</button>
+        </div>
+      </section>
       <section class="content-card management-card">
         <div class="list-heading"><div><h3>{{ activeSchool.school_name }} · 设备列表</h3><p>显示 {{ visibleDevices.length }} 台设备 · 在线状态每 10 秒刷新</p></div><label class="search-box"><span>⌕</span><input v-model="searchText" placeholder="搜索设备名称或班级" /></label></div>
         <div v-if="loadError" class="ui-alert error"><span>{{ loadError }}</span><button type="button" @click="load">重试</button></div>
@@ -90,7 +119,7 @@ async function confirmUnbind() {
           <thead><tr><th>设备</th><th>类型</th><th>绑定班级</th><th>在线状态</th><th>最近连接</th><th class="align-right">操作</th></tr></thead>
           <tbody>
             <tr v-if="loading && !devices.length"><td colspan="6"><div class="table-empty">正在加载设备…</div></td></tr>
-            <tr v-else-if="!visibleDevices.length"><td colspan="6"><div class="table-empty">还没有设备。请在教室客户端填写服务器地址并提交学校与班级配置，设备会自动出现。</div></td></tr>
+            <tr v-else-if="!visibleDevices.length"><td colspan="6"><div class="table-empty">还没有设备。请点击上方「生成设备安装码」，再在教室客户端的「设备安装码」中输入并填写班级名称。</div></td></tr>
             <tr v-for="item in visibleDevices" :key="item.id">
               <td><div class="entity-cell"><span class="entity-avatar square">▣</span><div><strong>{{ item.name }}</strong></div></div></td>
               <td>{{ typeLabels[item.device_type] || item.device_type }}</td>
@@ -117,4 +146,7 @@ async function confirmUnbind() {
 .device-state-dot.online { background:#27ad74; }
 .device-state-dot.offline { background:#e55b5b; }
 .device-state-dot.unbound { background:#a2adbc; }
+.enrollment-code-box { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:16px; padding:14px 16px; border:1px solid #cbd6ff; border-radius:12px; background:#f5f7ff; }
+.enrollment-code-box > div { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.enrollment-code { font-family:ui-monospace, SFMono-Regular, Consolas, monospace; font-size:16px; line-height:1.5; word-break:break-all; color:#243c8d; }
 </style>

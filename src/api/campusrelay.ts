@@ -132,6 +132,10 @@ export interface Device {
   id: number; serial_number: string; name: string; device_type: string; status: string; online: boolean;
   classroom_id: number | null; classroom_name: string | null; bound_at: string | null; last_seen_at: string | null
 }
+export interface DeviceEnrollmentCode { code: string; expires_at: string; school_id: number; school_name: string }
+export function createDeviceEnrollmentCode() {
+  return apiRequest<DeviceEnrollmentCode>('/school/devices/enrollment-codes', { method: 'POST' })
+}
 export function listDevices() {
   return apiRequest<{ total: number; devices: Device[] }>('/school/devices')
 }
