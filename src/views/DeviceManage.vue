@@ -96,7 +96,7 @@ async function confirmUnbind() {
 <template>
   <div class="management-page">
     <section class="page-heading">
-      <div><div class="eyebrow">CLASSROOM DEVICES</div><h1>设备管理</h1><p>首次连接教室客户端时，需要使用学校成员生成的“设备安装码”。安装码 15 分钟内有效且只能使用一次；设备注册后会自动绑定班级，设备密钥只保存在教室电脑本机。普通用户可以生成安装码，设备列表与绑定操作由学校管理员管理。</p></div>
+      <div><div class="eyebrow">CLASSROOM DEVICES</div><h1>设备管理</h1><p>首次连接教室客户端时，需要使用学校成员生成的“设备安装码”。6 位数字安装码 15 分钟内有效且只能使用一次；设备注册后会自动绑定班级，设备密钥只保存在教室电脑本机。普通用户可以生成安装码，设备列表与绑定操作由学校管理员管理。</p></div>
     </section>
     <div v-if="!activeSchool" class="context-notice"><div><strong>还没有进入学校</strong><p>请在页面顶部的「学校工作台」下拉框选择一所学校。</p></div></div>
     <template v-else>
@@ -104,7 +104,7 @@ async function confirmUnbind() {
       <section v-if="canManage" class="mini-stats"><div><span>设备总数</span><strong>{{ devices.length }}</strong></div><div><span>已绑定班级</span><strong>{{ boundCount }}</strong></div><div><span>待绑定</span><strong>{{ devices.length - boundCount }}</strong></div><div><span>在线设备</span><strong>{{ onlineCount }}</strong></div></section>
       <section class="content-card management-card enrollment-card">
         <div class="list-heading">
-          <div><h3>添加新设备</h3><p>点击生成设备安装码，然后到教室客户端的「设备安装码」中输入。安装码 15 分钟内有效、仅可使用一次，注册成功后立即失效。</p></div>
+          <div><h3>添加新设备</h3><p>点击生成设备安装码，然后到教室客户端的「设备安装码」中输入。6 位数字安装码 15 分钟内有效、仅可使用一次，注册成功后立即失效。</p></div>
           <button class="ui-btn ui-btn-primary" type="button" :disabled="codeLoading" @click="createEnrollmentCode">{{ codeLoading ? '正在生成…' : '生成设备安装码' }}</button>
         </div>
         <div v-if="enrollmentCode" class="enrollment-code-box">
@@ -148,5 +148,5 @@ async function confirmUnbind() {
 .device-state-dot.unbound { background:#a2adbc; }
 .enrollment-code-box { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:16px; padding:14px 16px; border:1px solid #cbd6ff; border-radius:12px; background:#f5f7ff; }
 .enrollment-code-box > div { display:flex; flex-direction:column; gap:5px; min-width:0; }
-.enrollment-code { font-family:ui-monospace, SFMono-Regular, Consolas, monospace; font-size:16px; line-height:1.5; word-break:break-all; color:#243c8d; }
+.enrollment-code { font-family:ui-monospace, SFMono-Regular, Consolas, monospace; font-size:28px; line-height:1.4; letter-spacing:0.28em; word-break:break-all; color:#243c8d; }
 </style>
